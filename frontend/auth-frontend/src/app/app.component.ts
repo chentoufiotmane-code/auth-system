@@ -25,9 +25,20 @@ import { AuthService } from './core/auth/auth.service';
         </a>
 
         @if (auth.isAuthenticated()) {
+          <a routerLink="/dashboard" routerLinkActive="active">
+            Dashboard
+          </a>
           <a routerLink="/profile" routerLinkActive="active">
             Profile
           </a>
+          <a routerLink="/candidature" routerLinkActive="active">
+            Candidature
+          </a>
+          @if (auth.hasRole('ADMIN')) {
+            <a routerLink="/admin" routerLinkActive="active">
+              Admin
+            </a>
+          }
         }
       </nav>
       <div class="account">

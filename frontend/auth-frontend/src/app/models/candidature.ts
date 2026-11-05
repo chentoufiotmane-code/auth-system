@@ -1,0 +1,56 @@
+export type FormationType = 'INITIALE' | 'TEMPS_AMENAGE';
+
+export type CandidatureStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'ACCEPTED' | 'REJECTED';
+
+export interface Filiere {
+  id: number;
+  name: string;
+  description: string;
+  initialeAvailable: boolean;
+  amenageAvailable: boolean;
+}
+
+export interface FormationCandidatureRequest {
+  formationType: FormationType;
+  filiereIds: number[];
+}
+
+export interface CandidatureRequest {
+  formations: FormationCandidatureRequest[];
+}
+
+export interface FormationCandidatureResponse {
+  id: number;
+  formationType: FormationType;
+  status: CandidatureStatus;
+  filieres: Filiere[];
+}
+
+export interface CandidatureResponse {
+  id: number;
+  academicYear: string;
+  createdAt: string;
+  formations: FormationCandidatureResponse[];
+}
+
+export interface AdminCandidature {
+  id: number;
+  studentProfileId: number;
+  keycloakId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  diplomaType: string;
+  diplomaName: string;
+  institution: string;
+  graduationYear: number;
+  firstYearGrade: number;
+  secondYearGrade: number;
+  hasDocument: boolean;
+  documentName: string;
+  documentSize: number;
+  academicYear: string;
+  createdAt: string;
+  formations: FormationCandidatureResponse[];
+}

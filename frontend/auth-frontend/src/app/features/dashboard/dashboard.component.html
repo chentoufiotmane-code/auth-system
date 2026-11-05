@@ -1,29 +1,79 @@
-
 <section class="page">
-  <span class="eyebrow">OVERVIEW</span>
-  <h1>Dashboard</h1>
-  <p>Welcome to your secure workspace.</p>
+  <span class="eyebrow">ESPACE ÉTUDIANT</span>
+  <h1>Tableau de Bord</h1>
+  <p>Bienvenue {{ auth.username() }}, suivez l'état de votre profil et de votre candidature.</p>
 
   <div class="grid">
+    <!-- AUTHENTICATION CARD -->
     <article class="card">
-      <span class="icon">🔐</span>
-      <h2>Authentication</h2>
-      <p>Your session is authenticated through Keycloak.</p>
-      <span class="status">Authenticated</span>
+      <div class="card-top">
+        <span class="icon">🔐</span>
+        <span class="status-pill success">Connecté</span>
+      </div>
+      <h2>Session Keycloak</h2>
+      <p>Votre compte est authentifié de manière sécurisée.</p>
+      <div class="card-footer">
+        <span class="user-sub">{{ auth.email() || auth.username() }}</span>
+      </div>
     </article>
 
+    <!-- PROFILE STATUS CARD -->
     <article class="card">
-      <span class="icon">🛡️</span>
-      <h2>Access control</h2>
-      <p>This page is protected by an Angular route guard.</p>
-      <span class="status">Guard enabled</span>
+      <div class="card-top">
+        <span class="icon">🎓</span>
+        <span class="status-pill" [class.success]="isProfileComplete" [class.warning]="!isProfileComplete">
+          {{ isProfileComplete ? 'Profil Complet' : 'Profil Incomplet' }}
+        </span>
+      </div>
+      <h2>Profil Étudiant</h2>
+      <p *ngIf="isProfileComplete">
+        Vos informations personnelles, académiques et votre dossier PDF sont validés.
+      </p>
+      <p *ngIf="!isProfileComplete">
+        Complétez vos coordonnées, diplômes et téléversez votre dossier justificatif PDF.
+      </p>
+      <div class="card-footer">
+        <a routerLink="/profile" class="card-link">
+          {{ isProfileComplete ? 'Modifier mon profil →' : 'Compléter mon profil →' }}
+        </a>
+      </div>
     </article>
 
+    <!-- CANDIDATURE STATUS CARD -->
     <article class="card">
-      <span class="icon">⚙️</span>
-      <h2>Backend integration</h2>
-      <p>Next, connect this dashboard to protected Spring Boot APIs.</p>
-      <span class="pending">Next step</span>
+      <div class="card-top">
+        <span class="icon">📝</span>
+        <span class="status-pill" [class.success]="!!candidature" [class.neutral]="!candidature">
+          {{ candidature ? 'Candidature Soumise' : 'Non Soumise' }}
+        </span>
+      </div>
+      <h2>Candidature {{ candidature ? candidature.academicYear : '2025-2026' }}</h2>
+      <p *ngIf="candidature">
+        Vous avez postulé à {{ candidature.formations.length }} formation(s). Cliquez pour voir le détail et le suivi.
+      </p>
+      <p *ngIf="!candidature">
+        Postulez en Formation Initiale et/ou Temps Aménagé (jusqu'à 3 filières par formation).
+      </p>
+      <div class="card-footer">
+        <a routerLink="/candidature" class="card-link">
+          {{ candidature ? 'Suivre ma candidature →' : 'Déposer ma candidature →' }}
+        </a>
+      </div>
+    </article>
+
+    <!-- ADMIN CARD (IF ADMIN) -->
+    <article class="card" *ngIf="auth.hasRole('ADMIN')">
+      <div class="card-top">
+        <span class="icon">🛡️</span>
+        <span class="status-pill admin">Espace Admin</span>
+      </div>
+      <h2>Gestion Universitaire</h2>
+      <p>Accédez au portail de gestion des candidatures, des dossiers PDF et des statuts d'admission.</p>
+      <div class="card-footer">
+        <a routerLink="/admin" class="card-link admin-link">
+          Ouvrir le panneau admin →
+        </a>
+      </div>
     </article>
   </div>
 </section>

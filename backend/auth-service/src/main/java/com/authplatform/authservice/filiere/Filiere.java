@@ -19,6 +19,12 @@ public class Filiere {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(nullable = false)
+    private boolean initialeAvailable = true;
+
+    @Column(nullable = false)
+    private boolean amenageAvailable = false;
+
     public Filiere() {
     }
 
@@ -58,5 +64,21 @@ public class Filiere {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public boolean isInitialeAvailable() {
+        return initialeAvailable;
+    }
+
+    public void setInitialeAvailable(boolean initialeAvailable) {
+        this.initialeAvailable = initialeAvailable;
+    }
+
+    public boolean isAmenageAvailable() {
+        return amenageAvailable;
+    }
+
+    public void setAmenageAvailable(boolean amenageAvailable) {
+        this.amenageAvailable = amenageAvailable;
     }
 }

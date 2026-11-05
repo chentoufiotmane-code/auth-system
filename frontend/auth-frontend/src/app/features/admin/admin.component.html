@@ -1,1 +1,235 @@
-<p>admin works!</p>
+<div class="admin-page">
+  <div class="admin-container">
+
+    <header class="page-header">
+      <div class="header-icon">🛡️</div>
+      <div>
+        <h1>Gestion des Candidatures (Administration)</h1>
+        <p>Consultez, évaluez et validez les dossiers de candidature déposés par les étudiants.</p>
+      </div>
+    </header>
+
+    <!-- METRICS OVERVIEW -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-num">{{ totalCandidatures }}</span>
+        <span class="metric-label">Total Candidatures</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-num">{{ countInitiale }}</span>
+        <span class="metric-label">Dossiers Formation Initiale</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-num">{{ countAmenage }}</span>
+        <span class="metric-label">Dossiers Temps Aménagé</span>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div *ngIf="errorMessage" class="message error" role="alert">
+      {{ errorMessage }}
+    </div>
+    <div *ngIf="successMessage" class="message success" role="status">
+      {{ successMessage }}
+    </div>
+
+    <!-- FILTERS TOOLBAR -->
+    <div class="filters-toolbar">
+      <div class="search-box">
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          placeholder="Rechercher par nom, email ou diplôme...">
+      </div>
+
+      <div class="filter-group">
+        <label>Formation :</label>
+        <select [(ngModel)]="selectedFormationFilter">
+          <option value="ALL">Toutes les formations</option>
+          <option value="INITIALE">Formation Initiale</option>
+          <option value="TEMPS_AMENAGE">Temps Aménagé</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Statut :</label>
+        <select [(ngModel)]="selectedStatusFilter">
+          <option value="ALL">Tous les statuts</option>
+          <option value="SUBMITTED">En attente (Soumise)</option>
+          <option value="UNDER_REVIEW">En examen</option>
+          <option value="ACCEPTED">Admis / Retenu</option>
+          <option value="REJECTED">Refusé</option>
+        </select>
+      </div>
+
+      <button class="btn secondary-btn" (click)="loadCandidatures()">
+        🔄 Actualiser
+      </button>
+    </div>
+
+    <!-- LOADING STATE -->
+    <div *ngIf="loading" class="message info">
+      Chargement de la liste des candidatures...
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div *ngIf="!loading && filteredCandidatures.length === 0" class="empty-state">
+      <div class="empty-icon">📂</div>
+      <h3>Aucune candidature trouvée</h3>
+      <p>Aucun dossier ne correspond aux critères de recherche actuels.</p>
+    </div>
+
+    <!-- CANDIDATURES LIST -->
+    <div *ngIf="!loading && filteredCandidatures.length > 0" class="candidatures-list">
+
+      <div *ngFor="let candidature of filteredCandidatures" class="candidature-admin-card">
+
+        <!-- CARD TOP: STUDENT PROFILE HEADER -->
+        <div class="candidate-header">
+          <div class="candidate-identity">
+            <h3>{{ candidature.firstName }} {{ candidature.lastName }}</h3>
+            <span class="candidate-email">{{ candidature.email }}</span>
+            <span *ngIf="candidature.phone" class="candidate-phone">📞 {{ candidature.phone }}</span>
+          </div>
+
+          <div class="candidate-meta">
+            <span class="year-pill">{{ candidature.academicYear }}</span>
+            <span class="date-hint">Déposé le {{ candidature.createdAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+          </div>
+        </div>
+
+        <!-- ACADEMIC PROFILE DETAILS -->
+        <div class="academic-summary">
+          <div class="academic-item">
+            <span class="meta-label">Diplôme :</span>
+            <strong>{{ candidature.diplomaType }} <span *ngIf="candidature.diplomaName">({{ candidature.diplomaName }})</span></strong>
+          </div>
+          <div class="academic-item" *ngIf="candidature.institution">
+            <span class="meta-label">Établissement :</span>
+            <strong>{{ candidature.institution }}</strong>
+          </div>
+          <div class="academic-item" *ngIf="candidature.graduationYear">
+            <span class="meta-label">Année d'obtention :</span>
+            <strong>{{ candidature.graduationYear }}</strong>
+          </div>
+          <div class="academic-item" *ngIf="candidature.firstYearGrade !== null">
+            <span class="meta-label">Moyenne 1ère année :</span>
+            <strong class="grade-badge">{{ candidature.firstYearGrade }} / 20</strong>
+          </div>
+          <div class="academic-item" *ngIf="candidature.secondYearGrade !== null">
+            <span class="meta-label">Moyenne 2ème année :</span>
+            <strong class="grade-badge">{{ candidature.secondYearGrade }} / 20</strong>
+          </div>
+          <div class="academic-item">
+            <span class="meta-label">Dossier PDF :</span>
+            <button
+              *ngIf="candidature.hasDocument"
+              type="button"
+              class="btn-dossier"
+              (click)="openDocument(candidature.studentProfileId, candidature.firstName + ' ' + candidature.lastName)">
+              📄 Consulter le PDF
+            </button>
+            <span *ngIf="!candidature.hasDocument" class="no-doc">Aucun document joint</span>
+          </div>
+        </div>
+
+        <!-- FORMATIONS AND CHOICES -->
+        <div class="formations-admin-section">
+          <h4>Vœux de formation :</h4>
+
+          <div class="formations-grid">
+            <div *ngFor="let formation of candidature.formations" class="formation-admin-box">
+
+              <div class="formation-box-header">
+                <span class="formation-pill" [class.amenage]="formation.formationType === 'TEMPS_AMENAGE'">
+                  {{ formation.formationType === 'INITIALE' ? 'Formation Initiale' : 'Temps Aménagé' }}
+                </span>
+
+                <span class="status-badge" [ngClass]="getStatusBadgeClass(formation.status)">
+                  {{ getStatusLabel(formation.status) }}
+                </span>
+              </div>
+
+              <!-- ORDERED CHOICES -->
+              <div class="filiere-choices-list">
+                <div *ngFor="let filiere of formation.filieres; let idx = index" class="filiere-choice-row">
+                  <span class="choice-tag">Choix {{ idx + 1 }}</span>
+                  <span class="filiere-name">{{ filiere.name }}</span>
+                </div>
+              </div>
+
+              <!-- STATUS ACTIONS -->
+              <div class="status-actions-bar">
+                <span class="action-label">Modifier le statut :</span>
+
+                <div class="action-buttons">
+                  <button
+                    type="button"
+                    class="status-btn btn-review"
+                    [class.active]="formation.status === 'UNDER_REVIEW'"
+                    [disabled]="updatingId === formation.id"
+                    (click)="updateStatus(formation.id, 'UNDER_REVIEW')">
+                    En examen
+                  </button>
+
+                  <button
+                    type="button"
+                    class="status-btn btn-accept"
+                    [class.active]="formation.status === 'ACCEPTED'"
+                    [disabled]="updatingId === formation.id"
+                    (click)="updateStatus(formation.id, 'ACCEPTED')">
+                    Retenu (Admis)
+                  </button>
+
+                  <button
+                    type="button"
+                    class="status-btn btn-reject"
+                    [class.active]="formation.status === 'REJECTED'"
+                    [disabled]="updatingId === formation.id"
+                    (click)="updateStatus(formation.id, 'REJECTED')">
+                    Non retenu
+                  </button>
+
+                  <button
+                    type="button"
+                    class="status-btn btn-reset"
+                    [class.active]="formation.status === 'SUBMITTED'"
+                    [disabled]="updatingId === formation.id"
+                    (click)="updateStatus(formation.id, 'SUBMITTED')">
+                    En attente
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- PDF PREVIEW MODAL -->
+<div *ngIf="previewModalOpen" class="modal-backdrop" (click)="closePreview()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Dossier de candidature : {{ previewStudentName }}</h3>
+      <button type="button" class="close-btn" (click)="closePreview()">✕</button>
+    </div>
+    <div class="modal-body">
+      <iframe
+        *ngIf="previewPdfUrl"
+        [src]="previewPdfUrl"
+        width="100%"
+        height="600"
+        title="Dossier PDF">
+      </iframe>
+      <div *ngIf="!previewPdfUrl" class="loading-pdf">
+        Chargement du document PDF...
+      </div>
+    </div>
+  </div>
+</div>

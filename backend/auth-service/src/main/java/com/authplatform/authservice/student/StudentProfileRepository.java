@@ -8,6 +8,7 @@ public interface StudentProfileRepository
         extends JpaRepository<StudentProfile, Long> {
 
     Optional<StudentProfile> findByKeycloakId(String keycloakId);
-
+    Optional<StudentProfile> findByEmail(String email);
     boolean existsByKeycloakId(String keycloakId);
+
 }

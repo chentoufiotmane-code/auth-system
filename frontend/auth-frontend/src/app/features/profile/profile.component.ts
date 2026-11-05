@@ -2,11 +2,8 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 
 import { StudentProfile } from '../../models/student-profile';
 import { StudentProfileService } from '../../services/student-profile.service';
@@ -22,6 +19,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly fb = inject(FormBuilder);
   private readonly profileService = inject(StudentProfileService);
+  private readonly router = inject(Router);
 
   readonly maxFileSize = 2 * 1024 * 1024;
   readonly totalSteps = 4;
@@ -281,6 +279,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
         this.saving = false;
       }
+    });
+  }
+
+  confirmAndGoToCandidature(): void {
+    this.saveProfile(() => {
+      this.router.navigate(['/candidature']);
     });
   }
 

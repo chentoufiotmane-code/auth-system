@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import {HomeComponent} from './features/home/home.component';
 import {DashboardComponent} from './features/dashboard/dashboard.component';
 import {ProfileComponent} from './features/profile/profile.component';
+import {CandidatureComponent} from './features/candidature/candidature.component';
 import {authGuard} from './core/auth/auth.guard';
 import {roleGuard} from './core/auth/role.guard';
 import {AdminComponent} from './features/admin/admin.component';
@@ -19,6 +20,11 @@ export const routes: Routes = [
   {
     path: 'profile',
     component: ProfileComponent,
+    canActivate: [authGuard]
+  },
+  {
+    path: 'candidature',
+    component: CandidatureComponent,
     canActivate: [authGuard]
   },
   {

@@ -1,0 +1,362 @@
+<div class="candidature-page">
+  <div class="candidature-container">
+
+    <header class="page-header">
+      <div class="header-icon">📝</div>
+      <div>
+        <h1>Candidature Universitaire</h1>
+        <p>Postulez en Formation Initiale, Temps Aménagé, ou les deux. Choisissez jusqu'à 3 filières par formation.</p>
+      </div>
+    </header>
+
+    <!-- LOADING STATE -->
+    <div *ngIf="loading" class="message info">
+      Chargement de votre dossier de candidature...
+    </div>
+
+    <!-- ERROR / SUCCESS MESSAGES -->
+    <div *ngIf="errorMessage" class="message error" role="alert">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="successMessage" class="message success" role="status">
+      {{ successMessage }}
+    </div>
+
+    <ng-container *ngIf="!loading">
+
+      <!-- PROFILE INCOMPLETE NOTICE -->
+      <div *ngIf="profileIncomplete" class="notice-card warning-notice">
+        <div class="notice-icon">⚠️</div>
+        <div class="notice-content">
+          <h3>Profil étudiant incomplet</h3>
+          <p>{{ profileIncompleteReason }}</p>
+          <p class="notice-detail">
+            Pour garantir l'équité et le traitement de votre dossier, toutes les candidatures requièrent des informations personnelles complètes, les moyennes obtenues et un dossier PDF justificatif.
+          </p>
+          <a routerLink="/profile" class="btn primary-btn">
+            Aller vers Mon Profil étudiant →
+          </a>
+        </div>
+      </div>
+
+      <!-- VIEW 1: EXISTING CANDIDATURE ALREADY SUBMITTED -->
+      <div *ngIf="!profileIncomplete && existingCandidature" class="candidature-summary-card">
+
+        <div class="summary-header">
+          <div>
+            <span class="academic-badge">Année Universitaire {{ existingCandidature.academicYear }}</span>
+            <h2>Votre Dossier de Candidature</h2>
+            <p class="submitted-date">
+              Soumis le {{ existingCandidature.createdAt | date:'dd/MM/yyyy à HH:mm' }}
+            </p>
+          </div>
+          <div class="candidate-info" *ngIf="profile">
+            <strong>{{ profile.firstName }} {{ profile.lastName }}</strong>
+            <span>{{ profile.email }} · Diplôme : {{ profile.diplomaType }}</span>
+          </div>
+        </div>
+
+        <div class="formations-list">
+          <div *ngFor="let formation of existingCandidature.formations" class="formation-card">
+
+            <div class="formation-header">
+              <div class="formation-title-group">
+                <span class="formation-type-pill" [class.amenage]="formation.formationType === 'TEMPS_AMENAGE'">
+                  {{ formation.formationType === 'INITIALE' ? 'Formation Initiale (Temps plein)' : 'Formation Temps Aménagé (Cours du soir / weekend)' }}
+                </span>
+                <span class="status-badge" [ngClass]="getStatusBadgeClass(formation.status)">
+                  {{ getStatusLabel(formation.status) }}
+                </span>
+              </div>
+            </div>
+
+            <div class="choices-container">
+              <h4>Filières choisies par ordre de priorité :</h4>
+              <ol class="ordered-choices">
+                <li *ngFor="let filiere of formation.filieres; let idx = index">
+                  <div class="choice-item">
+                    <span class="choice-rank">Choix {{ idx + 1 }}</span>
+                    <div class="choice-details">
+                      <strong>{{ filiere.name }}</strong>
+                      <p *ngIf="filiere.description">{{ filiere.description }}</p>
+                    </div>
+                  </div>
+                </li>
+              </ol>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- CANDIDATURE ACTIONS -->
+        <div class="summary-actions">
+          <p class="actions-hint" *ngIf="canCancelCandidature()">
+            ℹ️ Vous pouvez retirer ou modifier votre candidature tant qu'elle est au statut « Soumise ».
+          </p>
+          <p class="actions-hint locked" *ngIf="!canCancelCandidature()">
+            🔒 Votre candidature est en cours de traitement et ne peut plus être modifiée.
+          </p>
+
+          <button
+            *ngIf="canCancelCandidature()"
+            type="button"
+            class="btn danger-btn"
+            [disabled]="cancelling"
+            (click)="cancelCandidature()">
+            {{ cancelling ? 'Annulation en cours...' : 'Annuler / Modifier ma candidature' }}
+          </button>
+        </div>
+
+      </div>
+
+      <!-- VIEW 2: APPLICATION FORM (NO CANDIDATURE SUBMITTED YET) -->
+      <form
+        *ngIf="!profileIncomplete && !existingCandidature"
+        class="candidature-form"
+        (ngSubmit)="submit()">
+
+        <!-- STEP 1: CHOOSE FORMATION MODES -->
+        <section class="form-section">
+          <div class="section-title">
+            <span class="step-badge">1</span>
+            <div>
+              <h2>Type(s) de formation souhaité(s)</h2>
+              <p>Vous pouvez postuler en <strong>Formation Initiale</strong>, en <strong>Temps Aménagé</strong>, ou <strong>les deux</strong>.</p>
+            </div>
+          </div>
+
+          <div class="formation-selection-grid">
+
+            <!-- OPTION 1: FORMATION INITIALE -->
+            <label class="formation-option-card" [class.selected]="applyInitiale">
+              <div class="option-checkbox">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="applyInitiale"
+                  name="applyInitiale">
+              </div>
+              <div class="option-body">
+                <div class="option-header">
+                  <span class="option-icon">☀️</span>
+                  <h3>Formation Initiale</h3>
+                </div>
+                <p>
+                  Cours à temps plein en journée. Destiné aux étudiants poursuivant leurs études de manière continue.
+                </p>
+                <span class="option-availability">
+                  {{ filieresInitiale.length }} filières disponibles
+                </span>
+              </div>
+            </label>
+
+            <!-- OPTION 2: FORMATION TEMPS AMÉNAGÉ -->
+            <label class="formation-option-card" [class.selected]="applyAmenage">
+              <div class="option-checkbox">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="applyAmenage"
+                  name="applyAmenage">
+              </div>
+              <div class="option-body">
+                <div class="option-header">
+                  <span class="option-icon">🌙</span>
+                  <h3>Formation Temps Aménagé</h3>
+                </div>
+                <p>
+                  Cours en horaires aménagés (en soirée et le samedi). Idéal pour les salariés, professionnels et en reconversion.
+                </p>
+                <span class="option-availability">
+                  {{ filieresAmenage.length }} filières disponibles
+                </span>
+              </div>
+            </label>
+
+          </div>
+        </section>
+
+        <!-- STEP 2: CHOOSE FILIERES FOR FORMATION INITIALE -->
+        <section *ngIf="applyInitiale" class="form-section filiere-section">
+          <div class="section-title">
+            <span class="step-badge">2-A</span>
+            <div>
+              <h2>Filières en Formation Initiale</h2>
+              <p>Choisissez <strong>de 1 à 3 filières</strong> par ordre de préférence.</p>
+            </div>
+          </div>
+
+          <div class="slots-container">
+
+            <!-- SLOT 1 -->
+            <div class="filiere-slot">
+              <div class="slot-badge required">1er Choix (Obligatoire)</div>
+              <div class="slot-content">
+                <select
+                  [(ngModel)]="selectedInitiale[0]"
+                  name="initialeSlot1"
+                  required>
+                  <option [ngValue]="null">-- Sélectionnez votre 1er choix --</option>
+                  <option
+                    *ngFor="let filiere of getAvailableInitialeOptions(0)"
+                    [ngValue]="filiere.id">
+                    {{ filiere.name }}
+                  </option>
+                </select>
+                <p class="filiere-desc" *ngIf="selectedInitiale[0]">
+                  {{ getFiliereName(selectedInitiale[0], filieresInitiale) }}
+                </p>
+              </div>
+            </div>
+
+            <!-- SLOT 2 -->
+            <div class="filiere-slot">
+              <div class="slot-badge optional">2ème Choix (Optionnel)</div>
+              <div class="slot-content">
+                <select
+                  [(ngModel)]="selectedInitiale[1]"
+                  name="initialeSlot2"
+                  [disabled]="!selectedInitiale[0]">
+                  <option [ngValue]="null">-- Aucun (Optionnel) --</option>
+                  <option
+                    *ngFor="let filiere of getAvailableInitialeOptions(1)"
+                    [ngValue]="filiere.id">
+                    {{ filiere.name }}
+                  </option>
+                </select>
+                <p class="filiere-desc" *ngIf="selectedInitiale[1]">
+                  {{ getFiliereName(selectedInitiale[1], filieresInitiale) }}
+                </p>
+              </div>
+            </div>
+
+            <!-- SLOT 3 -->
+            <div class="filiere-slot">
+              <div class="slot-badge optional">3ème Choix (Optionnel)</div>
+              <div class="slot-content">
+                <select
+                  [(ngModel)]="selectedInitiale[2]"
+                  name="initialeSlot3"
+                  [disabled]="!selectedInitiale[1]">
+                  <option [ngValue]="null">-- Aucun (Optionnel) --</option>
+                  <option
+                    *ngFor="let filiere of getAvailableInitialeOptions(2)"
+                    [ngValue]="filiere.id">
+                    {{ filiere.name }}
+                  </option>
+                </select>
+                <p class="filiere-desc" *ngIf="selectedInitiale[2]">
+                  {{ getFiliereName(selectedInitiale[2], filieresInitiale) }}
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="slot-counter">
+            {{ getChosenInitialeCount() }} / 3 filière(s) sélectionnée(s)
+          </div>
+        </section>
+
+        <!-- STEP 3: CHOOSE FILIERES FOR FORMATION TEMPS AMÉNAGÉ -->
+        <section *ngIf="applyAmenage" class="form-section filiere-section">
+          <div class="section-title">
+            <span class="step-badge">2-B</span>
+            <div>
+              <h2>Filières en Formation Temps Aménagé</h2>
+              <p>Choisissez <strong>de 1 à 3 filières</strong> par ordre de préférence.</p>
+            </div>
+          </div>
+
+          <div class="slots-container">
+
+            <!-- SLOT 1 -->
+            <div class="filiere-slot">
+              <div class="slot-badge required">1er Choix (Obligatoire)</div>
+              <div class="slot-content">
+                <select
+                  [(ngModel)]="selectedAmenage[0]"
+                  name="amenageSlot1"
+                  required>
+                  <option [ngValue]="null">-- Sélectionnez votre 1er choix --</option>
+                  <option
+                    *ngFor="let filiere of getAvailableAmenageOptions(0)"
+                    [ngValue]="filiere.id">
+                    {{ filiere.name }}
+                  </option>
+                </select>
+                <p class="filiere-desc" *ngIf="selectedAmenage[0]">
+                  {{ getFiliereName(selectedAmenage[0], filieresAmenage) }}
+                </p>
+              </div>
+            </div>
+
+            <!-- SLOT 2 -->
+            <div class="filiere-slot">
+              <div class="slot-badge optional">2ème Choix (Optionnel)</div>
+              <div class="slot-content">
+                <select
+                  [(ngModel)]="selectedAmenage[1]"
+                  name="amenageSlot2"
+                  [disabled]="!selectedAmenage[0]">
+                  <option [ngValue]="null">-- Aucun (Optionnel) --</option>
+                  <option
+                    *ngFor="let filiere of getAvailableAmenageOptions(1)"
+                    [ngValue]="filiere.id">
+                    {{ filiere.name }}
+                  </option>
+                </select>
+                <p class="filiere-desc" *ngIf="selectedAmenage[1]">
+                  {{ getFiliereName(selectedAmenage[1], filieresAmenage) }}
+                </p>
+              </div>
+            </div>
+
+            <!-- SLOT 3 -->
+            <div class="filiere-slot">
+              <div class="slot-badge optional">3ème Choix (Optionnel)</div>
+              <div class="slot-content">
+                <select
+                  [(ngModel)]="selectedAmenage[2]"
+                  name="amenageSlot3"
+                  [disabled]="!selectedAmenage[1]">
+                  <option [ngValue]="null">-- Aucun (Optionnel) --</option>
+                  <option
+                    *ngFor="let filiere of getAvailableAmenageOptions(2)"
+                    [ngValue]="filiere.id">
+                    {{ filiere.name }}
+                  </option>
+                </select>
+                <p class="filiere-desc" *ngIf="selectedAmenage[2]">
+                  {{ getFiliereName(selectedAmenage[2], filieresAmenage) }}
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="slot-counter">
+            {{ getChosenAmenageCount() }} / 3 filière(s) sélectionnée(s)
+          </div>
+        </section>
+
+        <!-- SUBMIT ACTIONS -->
+        <div class="form-actions">
+          <div class="recap-info" *ngIf="profile">
+            <span>Candidat : <strong>{{ profile.firstName }} {{ profile.lastName }}</strong></span>
+            <span>Document joint : <strong>{{ profile.documentName }}</strong></span>
+          </div>
+
+          <button
+            type="submit"
+            class="btn submit-btn"
+            [disabled]="submitting || (!applyInitiale && !applyAmenage)">
+            {{ submitting ? 'Soumission en cours...' : 'Soumettre ma candidature' }}
+          </button>
+        </div>
+
+      </form>
+
+    </ng-container>
+
+  </div>
+</div>

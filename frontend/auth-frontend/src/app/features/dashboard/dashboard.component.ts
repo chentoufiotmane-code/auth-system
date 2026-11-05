@@ -1,25 +1,65 @@
-import {Component, inject, OnInit} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
+import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { CandidatureResponse } from '../../models/candidature';
+import { StudentProfile } from '../../models/student-profile';
+import { CandidatureService } from '../../services/candidature.service';
+import { StudentProfileService } from '../../services/student-profile.service';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [],
+  standalone: true,
+  imports: [CommonModule, RouterLink],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
-export class DashboardComponent implements OnInit{
-  private http = inject(HttpClient);
+export class DashboardComponent implements OnInit {
+  readonly auth = inject(AuthService);
+  private readonly profileService = inject(StudentProfileService);
+  private readonly candidatureService = inject(CandidatureService);
+
+  loading = true;
+  profile: StudentProfile | null = null;
+  candidature: CandidatureResponse | null = null;
 
   ngOnInit(): void {
-    this.http.get('http://localhost:8080/api/hello',
-      {responseType: 'text'})
-      .subscribe({
-        next: (response) => {
-          console.log('API response:', response);
-        },
-        error: (error) => {
-          console.error('API error:', error);
-        }
-      });
+    this.loadOverview();
+  }
+
+  loadOverview(): void {
+    this.loading = true;
+
+    this.profileService.getMyProfile().subscribe({
+      next: (profile) => {
+        this.profile = profile;
+
+        this.candidatureService.getMyCandidature().subscribe({
+          next: (cand) => {
+            this.candidature = cand;
+            this.loading = false;
+          },
+          error: () => {
+            this.candidature = null;
+            this.loading = false;
+          }
+        });
+      },
+      error: () => {
+        this.profile = null;
+        this.candidature = null;
+        this.loading = false;
+      }
+    });
+  }
+
+  get isProfileComplete(): boolean {
+    return !!(
+      this.profile?.firstName &&
+      this.profile?.lastName &&
+      this.profile?.email &&
+      this.profile?.diplomaType &&
+      this.profile?.documentName
+    );
   }
 }

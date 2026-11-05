@@ -544,12 +544,22 @@
             Back
           </button>
 
-          <button
-            type="button"
-            [disabled]="saving || !documentExists"
-            (click)="saveProfile()">
-            {{ saving ? 'Saving...' : 'Confirm and save profile' }}
-          </button>
+          <div class="wizard-action-buttons">
+            <button
+              type="button"
+              class="secondary-button"
+              [disabled]="saving || !documentExists"
+              (click)="saveProfile()">
+              {{ saving ? 'Saving...' : 'Confirm and save profile' }}
+            </button>
+
+            <button
+              type="button"
+              [disabled]="saving || !documentExists"
+              (click)="confirmAndGoToCandidature()">
+              {{ saving ? 'Saving...' : 'Confirm and go to candidature →' }}
+            </button>
+          </div>
 
         </div>
       </section>

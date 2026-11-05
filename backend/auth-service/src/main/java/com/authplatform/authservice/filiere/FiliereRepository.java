@@ -9,4 +9,10 @@ public interface FiliereRepository extends JpaRepository<Filiere, Long> {
     List<Filiere> findByActiveTrueOrderByNameAsc();
 
     boolean existsByNameIgnoreCase(String name);
+
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+
+    List<Filiere> findByActiveTrueAndInitialeAvailableTrueOrderByNameAsc();
+
+    List<Filiere> findByActiveTrueAndAmenageAvailableTrueOrderByNameAsc();
 }

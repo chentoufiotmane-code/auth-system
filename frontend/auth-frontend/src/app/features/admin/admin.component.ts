@@ -1,11 +1,165 @@
-import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { AdminCandidature, CandidatureStatus, FormationType } from '../../models/candidature';
+import { CandidatureService } from '../../services/candidature.service';
 
 @Component({
   selector: 'app-admin',
-  imports: [],
+  standalone: true,
+  imports: [CommonModule, FormsModule],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.css'
 })
-export class AdminComponent {
+export class AdminComponent implements OnInit {
+  private readonly candidatureService = inject(CandidatureService);
+  private readonly sanitizer = inject(DomSanitizer);
 
+  loading = true;
+  updatingId: number | null = null;
+  errorMessage = '';
+  successMessage = '';
+
+  candidatures: AdminCandidature[] = [];
+
+  // Filters
+  searchTerm = '';
+  selectedStatusFilter = 'ALL';
+  selectedFormationFilter = 'ALL';
+
+  // PDF Preview Modal
+  previewModalOpen = false;
+  previewStudentName = '';
+  previewPdfUrl: SafeResourceUrl | null = null;
+  private currentObjectUrl: string | null = null;
+
+  ngOnInit(): void {
+    this.loadCandidatures();
+  }
+
+  loadCandidatures(): void {
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.candidatureService.getAllCandidatures().subscribe({
+      next: (data) => {
+        this.candidatures = data;
+        this.loading = false;
+      },
+      error: (err: HttpErrorResponse) => {
+        this.errorMessage = 'Impossible de charger les candidatures. Assurez-vous d\'avoir le rôle ADMIN.';
+        this.loading = false;
+      }
+    });
+  }
+
+  get filteredCandidatures(): AdminCandidature[] {
+    return this.candidatures.filter(c => {
+      // 1. Search term filter (student name or email)
+      const term = this.searchTerm.toLowerCase().trim();
+      const matchesSearch = !term ||
+        (c.firstName && c.firstName.toLowerCase().includes(term)) ||
+        (c.lastName && c.lastName.toLowerCase().includes(term)) ||
+        (c.email && c.email.toLowerCase().includes(term)) ||
+        (c.diplomaName && c.diplomaName.toLowerCase().includes(term));
+
+      // 2. Formation type filter
+      const matchesFormation = this.selectedFormationFilter === 'ALL' ||
+        c.formations.some(f => f.formationType === this.selectedFormationFilter);
+
+      // 3. Status filter
+      const matchesStatus = this.selectedStatusFilter === 'ALL' ||
+        c.formations.some(f => f.status === this.selectedStatusFilter);
+
+      return matchesSearch && matchesFormation && matchesStatus;
+    });
+  }
+
+  // Count metrics
+  get totalCandidatures(): number {
+    return this.candidatures.length;
+  }
+
+  get countInitiale(): number {
+    return this.candidatures.filter(c => c.formations.some(f => f.formationType === 'INITIALE')).length;
+  }
+
+  get countAmenage(): number {
+    return this.candidatures.filter(c => c.formations.some(f => f.formationType === 'TEMPS_AMENAGE')).length;
+  }
+
+  updateStatus(formationId: number, status: CandidatureStatus): void {
+    this.updatingId = formationId;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.candidatureService.updateFormationStatus(formationId, status).subscribe({
+      next: (updatedFormation) => {
+        // Update local state
+        for (const c of this.candidatures) {
+          const form = c.formations.find(f => f.id === formationId);
+          if (form) {
+            form.status = updatedFormation.status;
+            break;
+          }
+        }
+        this.updatingId = null;
+        this.successMessage = 'Statut mis à jour avec succès.';
+      },
+      error: () => {
+        this.updatingId = null;
+        this.errorMessage = 'Échec de la mise à jour du statut.';
+      }
+    });
+  }
+
+  openDocument(studentProfileId: number, studentName: string): void {
+    this.previewStudentName = studentName;
+    this.previewModalOpen = true;
+
+    this.candidatureService.getAdminStudentDocument(studentProfileId).subscribe({
+      next: (blob) => {
+        if (this.currentObjectUrl) {
+          URL.revokeObjectURL(this.currentObjectUrl);
+        }
+        this.currentObjectUrl = URL.createObjectURL(blob);
+        this.previewPdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.currentObjectUrl);
+      },
+      error: () => {
+        this.errorMessage = 'Impossible de charger le dossier PDF pour cet étudiant.';
+        this.closePreview();
+      }
+    });
+  }
+
+  closePreview(): void {
+    this.previewModalOpen = false;
+    if (this.currentObjectUrl) {
+      URL.revokeObjectURL(this.currentObjectUrl);
+      this.currentObjectUrl = null;
+    }
+    this.previewPdfUrl = null;
+  }
+
+  getStatusBadgeClass(status: string): string {
+    switch (status) {
+      case 'SUBMITTED': return 'badge-submitted';
+      case 'UNDER_REVIEW': return 'badge-review';
+      case 'ACCEPTED': return 'badge-accepted';
+      case 'REJECTED': return 'badge-rejected';
+      default: return 'badge-default';
+    }
+  }
+
+  getStatusLabel(status: string): string {
+    switch (status) {
+      case 'SUBMITTED': return 'En attente';
+      case 'UNDER_REVIEW': return 'En examen';
+      case 'ACCEPTED': return 'Admis / Retenu';
+      case 'REJECTED': return 'Refusé';
+      default: return status;
+    }
+  }
 }
