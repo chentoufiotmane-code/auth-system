@@ -4,8 +4,8 @@
     <header class="page-header">
       <div class="header-icon">🛡️</div>
       <div>
-        <h1>Gestion des Candidatures (Administration)</h1>
-        <p>Consultez, évaluez et validez les dossiers de candidature déposés par les étudiants.</p>
+        <h1>Gestion des Candidatures — {{ label }}</h1>
+        <p>Consultez, évaluez et validez les dossiers de candidature déposés en {{ label }} ({{ instance.config().academicYear }}).</p>
       </div>
     </header>
 
@@ -16,12 +16,16 @@
         <span class="metric-label">Total Candidatures</span>
       </div>
       <div class="metric-card">
-        <span class="metric-num">{{ countInitiale }}</span>
-        <span class="metric-label">Dossiers Formation Initiale</span>
+        <span class="metric-num">{{ countPending }}</span>
+        <span class="metric-label">En attente</span>
       </div>
       <div class="metric-card">
-        <span class="metric-num">{{ countAmenage }}</span>
-        <span class="metric-label">Dossiers Temps Aménagé</span>
+        <span class="metric-num">{{ countUnderReview }}</span>
+        <span class="metric-label">En examen</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-num">{{ countAccepted }}</span>
+        <span class="metric-label">Admis / Retenus</span>
       </div>
     </div>
 
@@ -40,15 +44,6 @@
           type="text"
           [(ngModel)]="searchTerm"
           placeholder="Rechercher par nom, email ou diplôme...">
-      </div>
-
-      <div class="filter-group">
-        <label>Formation :</label>
-        <select [(ngModel)]="selectedFormationFilter">
-          <option value="ALL">Toutes les formations</option>
-          <option value="INITIALE">Formation Initiale</option>
-          <option value="TEMPS_AMENAGE">Temps Aménagé</option>
-        </select>
       </div>
 
       <div class="filter-group">
@@ -142,7 +137,7 @@
 
               <div class="formation-box-header">
                 <span class="formation-pill" [class.amenage]="formation.formationType === 'TEMPS_AMENAGE'">
-                  {{ formation.formationType === 'INITIALE' ? 'Formation Initiale' : 'Temps Aménagé' }}
+                  {{ label }}
                 </span>
 
                 <span class="status-badge" [ngClass]="getStatusBadgeClass(formation.status)">

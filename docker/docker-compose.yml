@@ -1,3 +1,10 @@
+# Two deployments of the same codebase:
+#   docker compose --profile initiale up --build   -> http://localhost:4200
+#   docker compose --profile amenage  up --build   -> http://localhost:4201
+#
+# Both instances share PostgreSQL and a single Keycloak realm/client.
+# The only difference is APP_FORMATION_TYPE and the exposed ports.
+
 services:
 
   postgres:
@@ -6,10 +13,17 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: auth_platform
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   pgadmin:
     image: dpage/pgadmin4
@@ -20,7 +34,8 @@ services:
     ports:
       - "5050:80"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
@@ -36,13 +51,90 @@ services:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
     volumes:
-      - "C:/Users/Otmane/Desktop/WorkSpace/auth-platform/keycloak/themes:/opt/keycloak/themes"
-
+      - ../keycloak/themes:/opt/keycloak/themes
     ports:
       - "8083:8080"
-
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # FORMATION INITIALE  (frontend :4200, backend :8080)
+  # ---------------------------------------------------------------------------
+  backend-initiale:
+    profiles: ["initiale"]
+    build:
+      context: ../backend/auth-service
+    container_name: auth-backend-initiale
+    environment:
+      APP_FORMATION_TYPE: INITIALE
+      APP_FORMATION_LABEL: "Formation Initiale"
+      APP_ACADEMIC_YEAR: "2025-2026"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth_platform
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      # Issuer seen by the browser (token "iss" claim)
+      APP_KEYCLOAK_ISSUER: http://localhost:8083/realms/auth-platform
+      # JWKS fetched inside the Docker network
+      APP_KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/auth-platform/protocol/openid-connect/certs
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:4200
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+
+  frontend-initiale:
+    profiles: ["initiale"]
+    build:
+      context: ../frontend/auth-frontend
+    container_name: auth-frontend-initiale
+    environment:
+      BACKEND_HOST: backend-initiale
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend-initiale
+
+  # ---------------------------------------------------------------------------
+  # FORMATION TEMPS AMÉNAGÉ  (frontend :4201, backend :8081)
+  # ---------------------------------------------------------------------------
+  backend-amenage:
+    profiles: ["amenage"]
+    build:
+      context: ../backend/auth-service
+    container_name: auth-backend-amenage
+    environment:
+      APP_FORMATION_TYPE: TEMPS_AMENAGE
+      APP_FORMATION_LABEL: "Formation Temps Aménagé"
+      APP_ACADEMIC_YEAR: "2025-2026"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth_platform
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      APP_KEYCLOAK_ISSUER: http://localhost:8083/realms/auth-platform
+      APP_KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/auth-platform/protocol/openid-connect/certs
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:4201
+    ports:
+      - "8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+
+  frontend-amenage:
+    profiles: ["amenage"]
+    build:
+      context: ../frontend/auth-frontend
+    container_name: auth-frontend-amenage
+    environment:
+      BACKEND_HOST: backend-amenage
+    ports:
+      - "4201:80"
+    depends_on:
+      - backend-amenage
 
 volumes:
   postgres_data:

@@ -3,8 +3,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { AdminCandidature, CandidatureStatus, FormationType } from '../../models/candidature';
+import { AdminCandidature, CandidatureStatus } from '../../models/candidature';
 import { CandidatureService } from '../../services/candidature.service';
+import { InstanceConfigService } from '../../services/instance-config.service';
 
 @Component({
   selector: 'app-admin',
@@ -16,6 +17,7 @@ import { CandidatureService } from '../../services/candidature.service';
 export class AdminComponent implements OnInit {
   private readonly candidatureService = inject(CandidatureService);
   private readonly sanitizer = inject(DomSanitizer);
+  readonly instance = inject(InstanceConfigService);
 
   loading = true;
   updatingId: number | null = null;
@@ -27,7 +29,10 @@ export class AdminComponent implements OnInit {
   // Filters
   searchTerm = '';
   selectedStatusFilter = 'ALL';
-  selectedFormationFilter = 'ALL';
+
+  get label(): string {
+    return this.instance.config().label;
+  }
 
   // PDF Preview Modal
   previewModalOpen = false;
@@ -65,15 +70,11 @@ export class AdminComponent implements OnInit {
         (c.email && c.email.toLowerCase().includes(term)) ||
         (c.diplomaName && c.diplomaName.toLowerCase().includes(term));
 
-      // 2. Formation type filter
-      const matchesFormation = this.selectedFormationFilter === 'ALL' ||
-        c.formations.some(f => f.formationType === this.selectedFormationFilter);
-
-      // 3. Status filter
+      // 2. Status filter
       const matchesStatus = this.selectedStatusFilter === 'ALL' ||
         c.formations.some(f => f.status === this.selectedStatusFilter);
 
-      return matchesSearch && matchesFormation && matchesStatus;
+      return matchesSearch && matchesStatus;
     });
   }
 
@@ -82,12 +83,16 @@ export class AdminComponent implements OnInit {
     return this.candidatures.length;
   }
 
-  get countInitiale(): number {
-    return this.candidatures.filter(c => c.formations.some(f => f.formationType === 'INITIALE')).length;
+  get countPending(): number {
+    return this.candidatures.filter(c => c.formations.some(f => f.status === 'SUBMITTED')).length;
   }
 
-  get countAmenage(): number {
-    return this.candidatures.filter(c => c.formations.some(f => f.formationType === 'TEMPS_AMENAGE')).length;
+  get countUnderReview(): number {
+    return this.candidatures.filter(c => c.formations.some(f => f.status === 'UNDER_REVIEW')).length;
+  }
+
+  get countAccepted(): number {
+    return this.candidatures.filter(c => c.formations.some(f => f.status === 'ACCEPTED')).length;
   }
 
   updateStatus(formationId: number, status: CandidatureStatus): void {

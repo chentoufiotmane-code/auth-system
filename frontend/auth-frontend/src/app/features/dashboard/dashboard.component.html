@@ -1,7 +1,7 @@
 <section class="page">
-  <span class="eyebrow">ESPACE ÉTUDIANT</span>
+  <span class="eyebrow">ESPACE ÉTUDIANT · {{ label }}</span>
   <h1>Tableau de Bord</h1>
-  <p>Bienvenue {{ auth.username() }}, suivez l'état de votre profil et de votre candidature.</p>
+  <p>Bienvenue {{ auth.username() }}, suivez l'état de votre profil et de votre candidature en {{ label }}.</p>
 
   <div class="grid">
     <!-- AUTHENTICATION CARD -->
@@ -47,12 +47,12 @@
           {{ candidature ? 'Candidature Soumise' : 'Non Soumise' }}
         </span>
       </div>
-      <h2>Candidature {{ candidature ? candidature.academicYear : '2025-2026' }}</h2>
+      <h2>Candidature {{ candidature ? candidature.academicYear : academicYear }}</h2>
       <p *ngIf="candidature">
-        Vous avez postulé à {{ candidature.formations.length }} formation(s). Cliquez pour voir le détail et le suivi.
+        Votre dossier en {{ label }} a été déposé. Cliquez pour voir le détail, vos vœux et le suivi.
       </p>
       <p *ngIf="!candidature">
-        Postulez en Formation Initiale et/ou Temps Aménagé (jusqu'à 3 filières par formation).
+        Postulez en {{ label }} et choisissez jusqu'à 3 filières par ordre de préférence.
       </p>
       <div class="card-footer">
         <a routerLink="/candidature" class="card-link">

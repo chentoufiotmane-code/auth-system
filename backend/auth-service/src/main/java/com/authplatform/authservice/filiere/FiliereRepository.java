@@ -1,18 +1,26 @@
 package com.authplatform.authservice.filiere;
 
+import com.authplatform.authservice.condidature.entity.FormationType;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface FiliereRepository extends JpaRepository<Filiere, Long> {
 
-    List<Filiere> findByActiveTrueOrderByNameAsc();
+    List<Filiere> findByActiveTrueAndFormationTypeOrderByNameAsc(FormationType formationType);
 
-    boolean existsByNameIgnoreCase(String name);
+    List<Filiere> findByFormationTypeOrderByNameAsc(FormationType formationType);
 
-    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+    Optional<Filiere> findByIdAndFormationType(Long id, FormationType formationType);
 
-    List<Filiere> findByActiveTrueAndInitialeAvailableTrueOrderByNameAsc();
+    long countByFormationType(FormationType formationType);
 
-    List<Filiere> findByActiveTrueAndAmenageAvailableTrueOrderByNameAsc();
+    boolean existsByNameIgnoreCaseAndFormationType(String name, FormationType formationType);
+
+    boolean existsByNameIgnoreCaseAndFormationTypeAndIdNot(
+            String name,
+            FormationType formationType,
+            Long id
+    );
 }

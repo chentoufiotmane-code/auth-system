@@ -1,6 +1,6 @@
-
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { InstanceConfigService } from '../../services/instance-config.service';
 
 @Component({
   selector: 'app-home',
@@ -9,4 +9,6 @@ import { RouterLink } from '@angular/router';
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
 })
-export class HomeComponent {}
+export class HomeComponent {
+  readonly instance = inject(InstanceConfigService);
+}

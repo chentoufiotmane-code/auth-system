@@ -2,16 +2,11 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import {
-  CandidatureRequest,
-  CandidatureResponse,
-  Filiere,
-  FormationCandidatureRequest,
-  FormationType
-} from '../../models/candidature';
+import { RouterLink } from '@angular/router';
+import { CandidatureRequest, CandidatureResponse, Filiere } from '../../models/candidature';
 import { StudentProfile } from '../../models/student-profile';
 import { CandidatureService } from '../../services/candidature.service';
+import { InstanceConfigService } from '../../services/instance-config.service';
 import { StudentProfileService } from '../../services/student-profile.service';
 
 @Component({
@@ -24,7 +19,7 @@ import { StudentProfileService } from '../../services/student-profile.service';
 export class CandidatureComponent implements OnInit {
   private readonly candidatureService = inject(CandidatureService);
   private readonly profileService = inject(StudentProfileService);
-  private readonly router = inject(Router);
+  readonly instance = inject(InstanceConfigService);
 
   loading = true;
   submitting = false;
@@ -36,21 +31,18 @@ export class CandidatureComponent implements OnInit {
 
   existingCandidature: CandidatureResponse | null = null;
 
-  // Formation selection checkboxes
-  applyInitiale = true;
-  applyAmenage = false;
+  // Filières are already scoped to this instance's formation type.
+  filieres: Filiere[] = [];
 
-  // Filieres loaded from API
-  filieresInitiale: Filiere[] = [];
-  filieresAmenage: Filiere[] = [];
-
-  // Chosen filiere IDs (up to 3 for each formation mode)
-  // [choix1, choix2, choix3]
-  selectedInitiale: (number | null)[] = [null, null, null];
-  selectedAmenage: (number | null)[] = [null, null, null];
+  // Chosen filière IDs by preference: [choix1, choix2, choix3]
+  selected: (number | null)[] = [null, null, null];
 
   successMessage = '';
   errorMessage = '';
+
+  get label(): string {
+    return this.instance.config().label;
+  }
 
   ngOnInit(): void {
     this.loadData();
@@ -80,7 +72,7 @@ export class CandidatureComponent implements OnInit {
           return;
         }
 
-        // 2. Profile is valid, check if candidature already submitted
+        // 2. Profile is valid, check if a candidature already exists
         this.checkExistingCandidature();
       },
       error: (err: HttpErrorResponse) => {
@@ -103,11 +95,11 @@ export class CandidatureComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         if (err.status === 404 || err.status === 400) {
-          // No candidature submitted yet, load available filieres for the form
+          // No candidature submitted yet, load available filières for the form
           this.existingCandidature = null;
           this.loadFilieres();
         } else {
-          this.errorMessage = err.error?.detail || 'Erreur lors de la vérification de vos candidatures.';
+          this.errorMessage = err.error?.detail || 'Erreur lors de la vérification de votre candidature.';
           this.loading = false;
         }
       }
@@ -115,90 +107,46 @@ export class CandidatureComponent implements OnInit {
   }
 
   private loadFilieres(): void {
-    this.candidatureService.getFilieresByFormation('INITIALE').subscribe({
+    this.candidatureService.getActiveFilieres().subscribe({
       next: (data) => {
-        this.filieresInitiale = data;
-      },
-      error: () => {
-        this.errorMessage = 'Impossible de charger la liste des filières en formation initiale.';
-      }
-    });
-
-    this.candidatureService.getFilieresByFormation('TEMPS_AMENAGE').subscribe({
-      next: (data) => {
-        this.filieresAmenage = data;
+        this.filieres = data;
         this.loading = false;
       },
       error: () => {
-        this.errorMessage = 'Impossible de charger la liste des filières en temps aménagé.';
+        this.errorMessage = `Impossible de charger la liste des filières en ${this.label}.`;
         this.loading = false;
       }
     });
   }
 
-  // Filter out already selected filieres for a slot in INITIALE
-  getAvailableInitialeOptions(slotIndex: number): Filiere[] {
-    const selectedOtherSlots = this.selectedInitiale
+  // Filter out already selected filieres for a slot
+  getAvailableOptions(slotIndex: number): Filiere[] {
+    const selectedOtherSlots = this.selected
       .filter((id, idx) => idx !== slotIndex && id !== null);
 
-    return this.filieresInitiale.filter(
+    return this.filieres.filter(
       f => !selectedOtherSlots.includes(f.id)
     );
   }
 
-  // Filter out already selected filieres for a slot in TEMPS_AMENAGE
-  getAvailableAmenageOptions(slotIndex: number): Filiere[] {
-    const selectedOtherSlots = this.selectedAmenage
-      .filter((id, idx) => idx !== slotIndex && id !== null);
-
-    return this.filieresAmenage.filter(
-      f => !selectedOtherSlots.includes(f.id)
-    );
+  getChosenCount(): number {
+    return this.selected.filter(id => id !== null && id !== undefined && id > 0).length;
   }
 
-  getChosenInitialeCount(): number {
-    return this.selectedInitiale.filter(id => id !== null && id !== undefined && id > 0).length;
-  }
-
-  getChosenAmenageCount(): number {
-    return this.selectedAmenage.filter(id => id !== null && id !== undefined && id > 0).length;
-  }
-
-  getFiliereName(filiereId: number | null, list: Filiere[]): string {
-    if (!filiereId) return '';
-    return list.find(f => f.id === filiereId)?.name ?? '';
+  getSelectedFiliere(slotIndex: number): Filiere | undefined {
+    const id = this.selected[slotIndex];
+    if (!id) {
+      return undefined;
+    }
+    return this.filieres.find(f => f.id === id);
   }
 
   validateForm(): boolean {
     this.errorMessage = '';
 
-    if (!this.applyInitiale && !this.applyAmenage) {
-      this.errorMessage = 'Veuillez sélectionner au moins un type de formation (Formation Initiale et/ou Formation Temps Aménagé).';
+    if (!this.selected[0]) {
+      this.errorMessage = `Le Choix 1 est obligatoire pour la ${this.label}.`;
       return false;
-    }
-
-    if (this.applyInitiale) {
-      const count = this.getChosenInitialeCount();
-      if (count === 0) {
-        this.errorMessage = 'Veuillez sélectionner au moins 1 filière pour la Formation Initiale (Choix 1 obligatoire).';
-        return false;
-      }
-      if (!this.selectedInitiale[0]) {
-        this.errorMessage = 'Le Choix 1 est obligatoire pour la Formation Initiale.';
-        return false;
-      }
-    }
-
-    if (this.applyAmenage) {
-      const count = this.getChosenAmenageCount();
-      if (count === 0) {
-        this.errorMessage = 'Veuillez sélectionner au moins 1 filière pour la Formation Temps Aménagé (Choix 1 obligatoire).';
-        return false;
-      }
-      if (!this.selectedAmenage[0]) {
-        this.errorMessage = 'Le Choix 1 est obligatoire pour la Formation Temps Aménagé.';
-        return false;
-      }
     }
 
     return true;
@@ -209,29 +157,10 @@ export class CandidatureComponent implements OnInit {
       return;
     }
 
-    const formations: FormationCandidatureRequest[] = [];
+    const filiereIds = this.selected
+      .filter((id): id is number => id !== null && id !== undefined && id > 0);
 
-    if (this.applyInitiale) {
-      const filiereIds = this.selectedInitiale
-        .filter((id): id is number => id !== null && id !== undefined && id > 0);
-
-      formations.push({
-        formationType: 'INITIALE',
-        filiereIds
-      });
-    }
-
-    if (this.applyAmenage) {
-      const filiereIds = this.selectedAmenage
-        .filter((id): id is number => id !== null && id !== undefined && id > 0);
-
-      formations.push({
-        formationType: 'TEMPS_AMENAGE',
-        filiereIds
-      });
-    }
-
-    const request: CandidatureRequest = { formations };
+    const request: CandidatureRequest = { filiereIds };
 
     this.submitting = true;
     this.errorMessage = '';
@@ -248,7 +177,7 @@ export class CandidatureComponent implements OnInit {
         if (err.error?.detail) {
           this.errorMessage = err.error.detail;
         } else if (err.status === 409) {
-          this.errorMessage = 'Vous avez déjà soumis une candidature pour cette année.';
+          this.errorMessage = `Vous avez déjà soumis une candidature en ${this.label} pour cette année.`;
         } else if (err.status === 400) {
           this.errorMessage = 'Les informations de candidature sont invalides.';
         } else {
@@ -270,6 +199,7 @@ export class CandidatureComponent implements OnInit {
     this.candidatureService.cancelMyCandidature().subscribe({
       next: () => {
         this.existingCandidature = null;
+        this.selected = [null, null, null];
         this.cancelling = false;
         this.successMessage = 'Votre candidature a été annulée. Vous pouvez soumettre une nouvelle candidature.';
         this.loadFilieres();

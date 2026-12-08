@@ -12,8 +12,8 @@ import java.util.List;
 @Table(
         name = "candidatures",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_candidature_student_year",
-                columnNames = {"student_profile_id", "academic_year"}
+                name = "uk_candidature_student_year_type",
+                columnNames = {"student_profile_id", "academic_year", "formation_type"}
         )
 )
 public class Candidature {
@@ -28,6 +28,14 @@ public class Candidature {
 
     @Column(name = "academic_year", nullable = false)
     private String academicYear;
+
+    @Enumerated(EnumType.STRING)
+    @Column(
+            name = "formation_type",
+            nullable = false,
+            columnDefinition = "varchar(20) default 'INITIALE'"
+    )
+    private FormationType formationType;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -72,6 +80,14 @@ public class Candidature {
 
     public void setAcademicYear(String academicYear) {
         this.academicYear = academicYear;
+    }
+
+    public FormationType getFormationType() {
+        return formationType;
+    }
+
+    public void setFormationType(FormationType formationType) {
+        this.formationType = formationType;
     }
 
     public LocalDateTime getCreatedAt() {

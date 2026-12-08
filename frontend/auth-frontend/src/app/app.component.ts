@@ -6,6 +6,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
+import { InstanceConfigService } from './services/instance-config.service';
 
 @Component({
   selector: 'app-root',
@@ -14,29 +15,33 @@ import { AuthService } from './core/auth/auth.service';
   template: `
     <header class="navbar">
       <a routerLink="/" class="brand">
-        <span class="brand-icon">A</span>
-        AuthPlatform
+        <span class="brand-icon">🎓</span>
+        <span class="brand-text">
+          <strong>Candidature Universitaire</strong>
+          <small>{{ instance.config().label }} · {{ instance.config().academicYear }}</small>
+        </span>
       </a>
 
       <nav>
         <a routerLink="/" routerLinkActive="active"
            [routerLinkActiveOptions]="{ exact: true }">
-          Home
+          Accueil
         </a>
 
         @if (auth.isAuthenticated()) {
-          <a routerLink="/dashboard" routerLinkActive="active">
-            Dashboard
-          </a>
-          <a routerLink="/profile" routerLinkActive="active">
-            Profile
-          </a>
-          <a routerLink="/candidature" routerLinkActive="active">
-            Candidature
-          </a>
           @if (auth.hasRole('ADMIN')) {
             <a routerLink="/admin" routerLinkActive="active">
               Admin
+            </a>
+          } @else {
+            <a routerLink="/dashboard" routerLinkActive="active">
+              Tableau de bord
+            </a>
+            <a routerLink="/profile" routerLinkActive="active">
+              Profil
+            </a>
+            <a routerLink="/candidature" routerLinkActive="active">
+              Candidature
             </a>
           }
         }
@@ -46,12 +51,12 @@ import { AuthService } from './core/auth/auth.service';
           <span class="username">
             {{ auth.getUsername() }}
           </span>
-          <button (click)="auth.logout()">Logout</button>
+          <button (click)="auth.logout()">Déconnexion</button>
         } @else {
           <button class="register-btn" (click)="auth.register()">
-            Register
+            Inscription
           </button>
-          <button (click)="auth.login()">Login</button>
+          <button (click)="auth.login()">Connexion</button>
         }
       </div>
     </header>
@@ -101,6 +106,22 @@ import { AuthService } from './core/auth/auth.service';
       border-radius: 10px;
       color: white;
       background: #4f46e5;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-text strong {
+      font-size: 15px;
+    }
+
+    .brand-text small {
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 600;
     }
 
     nav, .account {
@@ -173,5 +194,6 @@ import { AuthService } from './core/auth/auth.service';
 })
 export class AppComponent {
   readonly auth = inject(AuthService);
+  readonly instance = inject(InstanceConfigService);
 }
 

@@ -4,8 +4,11 @@
     <header class="page-header">
       <div class="header-icon">📝</div>
       <div>
-        <h1>Candidature Universitaire</h1>
-        <p>Postulez en Formation Initiale, Temps Aménagé, ou les deux. Choisissez jusqu'à 3 filières par formation.</p>
+        <h1>Candidature en {{ label }}</h1>
+        <p>
+          Année universitaire {{ instance.config().academicYear }} —
+          choisissez jusqu'à 3 filières par ordre de préférence.
+        </p>
       </div>
     </header>
 
@@ -46,7 +49,7 @@
         <div class="summary-header">
           <div>
             <span class="academic-badge">Année Universitaire {{ existingCandidature.academicYear }}</span>
-            <h2>Votre Dossier de Candidature</h2>
+            <h2>Votre Dossier de Candidature — {{ label }}</h2>
             <p class="submitted-date">
               Soumis le {{ existingCandidature.createdAt | date:'dd/MM/yyyy à HH:mm' }}
             </p>
@@ -63,7 +66,7 @@
             <div class="formation-header">
               <div class="formation-title-group">
                 <span class="formation-type-pill" [class.amenage]="formation.formationType === 'TEMPS_AMENAGE'">
-                  {{ formation.formationType === 'INITIALE' ? 'Formation Initiale (Temps plein)' : 'Formation Temps Aménagé (Cours du soir / weekend)' }}
+                  {{ label }}
                 </span>
                 <span class="status-badge" [ngClass]="getStatusBadgeClass(formation.status)">
                   {{ getStatusLabel(formation.status) }}
@@ -116,71 +119,12 @@
         class="candidature-form"
         (ngSubmit)="submit()">
 
-        <!-- STEP 1: CHOOSE FORMATION MODES -->
-        <section class="form-section">
+        <!-- STEP 1: CHOOSE FILIERES FOR THIS INSTANCE'S FORMATION -->
+        <section class="form-section filiere-section">
           <div class="section-title">
             <span class="step-badge">1</span>
             <div>
-              <h2>Type(s) de formation souhaité(s)</h2>
-              <p>Vous pouvez postuler en <strong>Formation Initiale</strong>, en <strong>Temps Aménagé</strong>, ou <strong>les deux</strong>.</p>
-            </div>
-          </div>
-
-          <div class="formation-selection-grid">
-
-            <!-- OPTION 1: FORMATION INITIALE -->
-            <label class="formation-option-card" [class.selected]="applyInitiale">
-              <div class="option-checkbox">
-                <input
-                  type="checkbox"
-                  [(ngModel)]="applyInitiale"
-                  name="applyInitiale">
-              </div>
-              <div class="option-body">
-                <div class="option-header">
-                  <span class="option-icon">☀️</span>
-                  <h3>Formation Initiale</h3>
-                </div>
-                <p>
-                  Cours à temps plein en journée. Destiné aux étudiants poursuivant leurs études de manière continue.
-                </p>
-                <span class="option-availability">
-                  {{ filieresInitiale.length }} filières disponibles
-                </span>
-              </div>
-            </label>
-
-            <!-- OPTION 2: FORMATION TEMPS AMÉNAGÉ -->
-            <label class="formation-option-card" [class.selected]="applyAmenage">
-              <div class="option-checkbox">
-                <input
-                  type="checkbox"
-                  [(ngModel)]="applyAmenage"
-                  name="applyAmenage">
-              </div>
-              <div class="option-body">
-                <div class="option-header">
-                  <span class="option-icon">🌙</span>
-                  <h3>Formation Temps Aménagé</h3>
-                </div>
-                <p>
-                  Cours en horaires aménagés (en soirée et le samedi). Idéal pour les salariés, professionnels et en reconversion.
-                </p>
-                <span class="option-availability">
-                  {{ filieresAmenage.length }} filières disponibles
-                </span>
-              </div>
-            </label>
-
-          </div>
-        </section>
-
-        <!-- STEP 2: CHOOSE FILIERES FOR FORMATION INITIALE -->
-        <section *ngIf="applyInitiale" class="form-section filiere-section">
-          <div class="section-title">
-            <span class="step-badge">2-A</span>
-            <div>
-              <h2>Filières en Formation Initiale</h2>
+              <h2>Filières en {{ label }}</h2>
               <p>Choisissez <strong>de 1 à 3 filières</strong> par ordre de préférence.</p>
             </div>
           </div>
@@ -192,18 +136,18 @@
               <div class="slot-badge required">1er Choix (Obligatoire)</div>
               <div class="slot-content">
                 <select
-                  [(ngModel)]="selectedInitiale[0]"
-                  name="initialeSlot1"
+                  [(ngModel)]="selected[0]"
+                  name="slot1"
                   required>
                   <option [ngValue]="null">-- Sélectionnez votre 1er choix --</option>
                   <option
-                    *ngFor="let filiere of getAvailableInitialeOptions(0)"
+                    *ngFor="let filiere of getAvailableOptions(0)"
                     [ngValue]="filiere.id">
                     {{ filiere.name }}
                   </option>
                 </select>
-                <p class="filiere-desc" *ngIf="selectedInitiale[0]">
-                  {{ getFiliereName(selectedInitiale[0], filieresInitiale) }}
+                <p class="filiere-desc" *ngIf="getSelectedFiliere(0) as filiere">
+                  {{ filiere.description }}
                 </p>
               </div>
             </div>
@@ -213,18 +157,18 @@
               <div class="slot-badge optional">2ème Choix (Optionnel)</div>
               <div class="slot-content">
                 <select
-                  [(ngModel)]="selectedInitiale[1]"
-                  name="initialeSlot2"
-                  [disabled]="!selectedInitiale[0]">
+                  [(ngModel)]="selected[1]"
+                  name="slot2"
+                  [disabled]="!selected[0]">
                   <option [ngValue]="null">-- Aucun (Optionnel) --</option>
                   <option
-                    *ngFor="let filiere of getAvailableInitialeOptions(1)"
+                    *ngFor="let filiere of getAvailableOptions(1)"
                     [ngValue]="filiere.id">
                     {{ filiere.name }}
                   </option>
                 </select>
-                <p class="filiere-desc" *ngIf="selectedInitiale[1]">
-                  {{ getFiliereName(selectedInitiale[1], filieresInitiale) }}
+                <p class="filiere-desc" *ngIf="getSelectedFiliere(1) as filiere">
+                  {{ filiere.description }}
                 </p>
               </div>
             </div>
@@ -234,18 +178,18 @@
               <div class="slot-badge optional">3ème Choix (Optionnel)</div>
               <div class="slot-content">
                 <select
-                  [(ngModel)]="selectedInitiale[2]"
-                  name="initialeSlot3"
-                  [disabled]="!selectedInitiale[1]">
+                  [(ngModel)]="selected[2]"
+                  name="slot3"
+                  [disabled]="!selected[1]">
                   <option [ngValue]="null">-- Aucun (Optionnel) --</option>
                   <option
-                    *ngFor="let filiere of getAvailableInitialeOptions(2)"
+                    *ngFor="let filiere of getAvailableOptions(2)"
                     [ngValue]="filiere.id">
                     {{ filiere.name }}
                   </option>
                 </select>
-                <p class="filiere-desc" *ngIf="selectedInitiale[2]">
-                  {{ getFiliereName(selectedInitiale[2], filieresInitiale) }}
+                <p class="filiere-desc" *ngIf="getSelectedFiliere(2) as filiere">
+                  {{ filiere.description }}
                 </p>
               </div>
             </div>
@@ -253,89 +197,7 @@
           </div>
 
           <div class="slot-counter">
-            {{ getChosenInitialeCount() }} / 3 filière(s) sélectionnée(s)
-          </div>
-        </section>
-
-        <!-- STEP 3: CHOOSE FILIERES FOR FORMATION TEMPS AMÉNAGÉ -->
-        <section *ngIf="applyAmenage" class="form-section filiere-section">
-          <div class="section-title">
-            <span class="step-badge">2-B</span>
-            <div>
-              <h2>Filières en Formation Temps Aménagé</h2>
-              <p>Choisissez <strong>de 1 à 3 filières</strong> par ordre de préférence.</p>
-            </div>
-          </div>
-
-          <div class="slots-container">
-
-            <!-- SLOT 1 -->
-            <div class="filiere-slot">
-              <div class="slot-badge required">1er Choix (Obligatoire)</div>
-              <div class="slot-content">
-                <select
-                  [(ngModel)]="selectedAmenage[0]"
-                  name="amenageSlot1"
-                  required>
-                  <option [ngValue]="null">-- Sélectionnez votre 1er choix --</option>
-                  <option
-                    *ngFor="let filiere of getAvailableAmenageOptions(0)"
-                    [ngValue]="filiere.id">
-                    {{ filiere.name }}
-                  </option>
-                </select>
-                <p class="filiere-desc" *ngIf="selectedAmenage[0]">
-                  {{ getFiliereName(selectedAmenage[0], filieresAmenage) }}
-                </p>
-              </div>
-            </div>
-
-            <!-- SLOT 2 -->
-            <div class="filiere-slot">
-              <div class="slot-badge optional">2ème Choix (Optionnel)</div>
-              <div class="slot-content">
-                <select
-                  [(ngModel)]="selectedAmenage[1]"
-                  name="amenageSlot2"
-                  [disabled]="!selectedAmenage[0]">
-                  <option [ngValue]="null">-- Aucun (Optionnel) --</option>
-                  <option
-                    *ngFor="let filiere of getAvailableAmenageOptions(1)"
-                    [ngValue]="filiere.id">
-                    {{ filiere.name }}
-                  </option>
-                </select>
-                <p class="filiere-desc" *ngIf="selectedAmenage[1]">
-                  {{ getFiliereName(selectedAmenage[1], filieresAmenage) }}
-                </p>
-              </div>
-            </div>
-
-            <!-- SLOT 3 -->
-            <div class="filiere-slot">
-              <div class="slot-badge optional">3ème Choix (Optionnel)</div>
-              <div class="slot-content">
-                <select
-                  [(ngModel)]="selectedAmenage[2]"
-                  name="amenageSlot3"
-                  [disabled]="!selectedAmenage[1]">
-                  <option [ngValue]="null">-- Aucun (Optionnel) --</option>
-                  <option
-                    *ngFor="let filiere of getAvailableAmenageOptions(2)"
-                    [ngValue]="filiere.id">
-                    {{ filiere.name }}
-                  </option>
-                </select>
-                <p class="filiere-desc" *ngIf="selectedAmenage[2]">
-                  {{ getFiliereName(selectedAmenage[2], filieresAmenage) }}
-                </p>
-              </div>
-            </div>
-
-          </div>
-
-          <div class="slot-counter">
-            {{ getChosenAmenageCount() }} / 3 filière(s) sélectionnée(s)
+            {{ getChosenCount() }} / 3 filière(s) sélectionnée(s)
           </div>
         </section>
 
@@ -349,7 +211,7 @@
           <button
             type="submit"
             class="btn submit-btn"
-            [disabled]="submitting || (!applyInitiale && !applyAmenage)">
+            [disabled]="submitting">
             {{ submitting ? 'Soumission en cours...' : 'Soumettre ma candidature' }}
           </button>
         </div>

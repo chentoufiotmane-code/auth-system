@@ -3,9 +3,9 @@ spring:
     name: auth-service
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/back-end
-    username: postgres
-    password: postgres
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/back-end}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
 
   jpa:
     hibernate:
@@ -20,11 +20,14 @@ spring:
       max-file-size: 2MB
       max-request-size: 3MB
 
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: http://localhost:8083/realms/auth-platform
-
 app:
-  academic-year: 2025-2026
+  # One deployment = one formation mode. Set APP_FORMATION_TYPE to
+  # INITIALE or TEMPS_AMENAGE (and optionally APP_FORMATION_LABEL).
+  formation-type: ${APP_FORMATION_TYPE:INITIALE}
+  formation-label: ${APP_FORMATION_LABEL:}
+  academic-year: ${APP_ACADEMIC_YEAR:2025-2026}
+  cors-allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:4201}
+
+  keycloak:
+    issuer: ${APP_KEYCLOAK_ISSUER:http://localhost:8083/realms/auth-platform}
+    jwk-set-uri: ${APP_KEYCLOAK_JWK_SET_URI:http://localhost:8083/realms/auth-platform/protocol/openid-connect/certs}

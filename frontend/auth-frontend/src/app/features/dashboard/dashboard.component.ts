@@ -5,6 +5,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { CandidatureResponse } from '../../models/candidature';
 import { StudentProfile } from '../../models/student-profile';
 import { CandidatureService } from '../../services/candidature.service';
+import { InstanceConfigService } from '../../services/instance-config.service';
 import { StudentProfileService } from '../../services/student-profile.service';
 
 @Component({
@@ -16,12 +17,21 @@ import { StudentProfileService } from '../../services/student-profile.service';
 })
 export class DashboardComponent implements OnInit {
   readonly auth = inject(AuthService);
+  readonly instance = inject(InstanceConfigService);
   private readonly profileService = inject(StudentProfileService);
   private readonly candidatureService = inject(CandidatureService);
 
   loading = true;
   profile: StudentProfile | null = null;
   candidature: CandidatureResponse | null = null;
+
+  get label(): string {
+    return this.instance.config().label;
+  }
+
+  get academicYear(): string {
+    return this.instance.config().academicYear;
+  }
 
   ngOnInit(): void {
     this.loadOverview();

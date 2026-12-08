@@ -1,27 +1,27 @@
 
 <section class="hero">
-  <span class="eyebrow">AUTH PLATFORM DEMO</span>
+  <span class="eyebrow">PORTAIL DE CANDIDATURE · {{ instance.config().academicYear }}</span>
 
-  <h1>One identity.<br />Secure access.</h1>
+  <h1>Candidature en<br />{{ instance.config().label }}</h1>
 
   <p>
-    A demonstration of centralized authentication using
-    Angular, Keycloak, and Spring Boot.
+    Déposez votre dossier en ligne, choisissez jusqu'à trois filières
+    par ordre de préférence et suivez l'avancement de votre candidature.
   </p>
 
   <div class="actions">
-    <a routerLink="/dashboard" class="primary">
-      Open dashboard
+    <a routerLink="/candidature" class="primary">
+      Déposer ma candidature
     </a>
-    <a routerLink="/candidature" class="secondary">
-      Espace Candidature
+    <a routerLink="/dashboard" class="secondary">
+      Tableau de bord
     </a>
     <a routerLink="/profile" class="secondary">
-      View profile
+      Mon profil
     </a>
   </div>
 
   <p class="hint">
-    Protected pages require an authenticated session.
+    Les pages protégées nécessitent une session authentifiée via Keycloak.
   </p>
 </section>

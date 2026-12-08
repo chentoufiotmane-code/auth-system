@@ -1,36 +1,46 @@
 package com.authplatform.authservice.filiere;
 
+import com.authplatform.authservice.condidature.entity.FormationType;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "filieres")
+@Table(
+        name = "filieres",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_filiere_name_formation_type",
+                columnNames = {"name", "formation_type"}
+        )
+)
 public class Filiere {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 150)
+    @Column(nullable = false, length = 150)
     private String name;
 
     @Column(length = 1000)
     private String description;
 
+    @Enumerated(EnumType.STRING)
+    @Column(
+            name = "formation_type",
+            nullable = false,
+            columnDefinition = "varchar(20) default 'INITIALE'"
+    )
+    private FormationType formationType;
+
     @Column(nullable = false)
     private boolean active = true;
-
-    @Column(nullable = false)
-    private boolean initialeAvailable = true;
-
-    @Column(nullable = false)
-    private boolean amenageAvailable = false;
 
     public Filiere() {
     }
 
-    public Filiere(String name, String description) {
+    public Filiere(String name, String description, FormationType formationType) {
         this.name = name;
         this.description = description;
+        this.formationType = formationType;
         this.active = true;
     }
 
@@ -58,27 +68,19 @@ public class Filiere {
         this.description = description;
     }
 
+    public FormationType getFormationType() {
+        return formationType;
+    }
+
+    public void setFormationType(FormationType formationType) {
+        this.formationType = formationType;
+    }
+
     public boolean isActive() {
         return active;
     }
 
     public void setActive(boolean active) {
         this.active = active;
-    }
-
-    public boolean isInitialeAvailable() {
-        return initialeAvailable;
-    }
-
-    public void setInitialeAvailable(boolean initialeAvailable) {
-        this.initialeAvailable = initialeAvailable;
-    }
-
-    public boolean isAmenageAvailable() {
-        return amenageAvailable;
-    }
-
-    public void setAmenageAvailable(boolean amenageAvailable) {
-        this.amenageAvailable = amenageAvailable;
     }
 }

@@ -6,17 +6,15 @@ export interface Filiere {
   id: number;
   name: string;
   description: string;
-  initialeAvailable: boolean;
-  amenageAvailable: boolean;
-}
-
-export interface FormationCandidatureRequest {
   formationType: FormationType;
-  filiereIds: number[];
 }
 
+/**
+ * A candidature always targets the formation type of the current instance.
+ * The backend stamps that type, so the client only sends the chosen filières.
+ */
 export interface CandidatureRequest {
-  formations: FormationCandidatureRequest[];
+  filiereIds: number[];
 }
 
 export interface FormationCandidatureResponse {

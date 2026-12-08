@@ -3,7 +3,6 @@ package com.authplatform.authservice.condidature;
 import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
 import com.authplatform.authservice.condidature.dto.CandidatureRequest;
 import com.authplatform.authservice.condidature.dto.CandidatureResponse;
-import com.authplatform.authservice.condidature.dto.FormationCandidatureRequest;
 import com.authplatform.authservice.condidature.dto.FormationCandidatureResponse;
 import com.authplatform.authservice.condidature.entity.Candidature;
 import com.authplatform.authservice.condidature.entity.CandidatureChoix;
@@ -12,12 +11,12 @@ import com.authplatform.authservice.condidature.entity.FormationCandidature;
 import com.authplatform.authservice.condidature.entity.FormationType;
 import com.authplatform.authservice.condidature.repository.CandidatureRepository;
 import com.authplatform.authservice.condidature.repository.FormationCandidatureRepository;
+import com.authplatform.authservice.config.InstanceConfig;
 import com.authplatform.authservice.filiere.Filiere;
 import com.authplatform.authservice.filiere.FiliereRepository;
 import com.authplatform.authservice.filiere.dto.FiliereResponse;
 import com.authplatform.authservice.student.StudentProfile;
 import com.authplatform.authservice.student.StudentProfileRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,20 +32,20 @@ public class CandidatureService {
     private final FormationCandidatureRepository formationCandidatureRepository;
     private final FiliereRepository filiereRepository;
     private final StudentProfileRepository studentProfileRepository;
-
-    @Value("${app.academic-year:2025-2026}")
-    private String academicYear;
+    private final InstanceConfig instanceConfig;
 
     public CandidatureService(
             CandidatureRepository candidatureRepository,
             FormationCandidatureRepository formationCandidatureRepository,
             FiliereRepository filiereRepository,
-            StudentProfileRepository studentProfileRepository) {
+            StudentProfileRepository studentProfileRepository,
+            InstanceConfig instanceConfig) {
 
         this.candidatureRepository = candidatureRepository;
         this.formationCandidatureRepository = formationCandidatureRepository;
         this.filiereRepository = filiereRepository;
         this.studentProfileRepository = studentProfileRepository;
+        this.instanceConfig = instanceConfig;
     }
 
     // SUBMIT CANDIDATURE (Overload)
@@ -64,6 +63,10 @@ public class CandidatureService {
             String email,
             CandidatureRequest request) {
 
+        FormationType formationType = instanceConfig.formationType();
+        String label = instanceConfig.label();
+        String academicYear = instanceConfig.academicYear();
+
         // 1. Find student profile (by keycloakId or email)
         StudentProfile student = findStudentOpt(keycloakId, email)
                 .orElseThrow(() ->
@@ -74,118 +77,83 @@ public class CandidatureService {
         // 2. Validate profile completeness and uploaded document
         validateStudentProfile(student);
 
-        // 3. Prevent duplicate candidature for the same academic year
-        if (candidatureRepository.existsByStudentProfileIdAndAcademicYear(
-                student.getId(), academicYear)) {
+        // 3. Prevent duplicate candidature for the same formation and academic year
+        if (candidatureRepository.existsByStudentProfileIdAndAcademicYearAndFormationType(
+                student.getId(), academicYear, formationType)) {
 
             throw new IllegalStateException(
-                    "Vous avez déjà soumis une candidature pour l'année universitaire " + academicYear
+                    "Vous avez déjà soumis une candidature en " + label
+                            + " pour l'année universitaire " + academicYear
             );
         }
 
-        // 4. Validate formation selections (must be 1 or 2 distinct formations)
-        if (request.formations() == null || request.formations().isEmpty()) {
+        // 4. Validate the filiere selection (1 to 3 distinct filieres)
+        List<Long> filiereIds = request.filiereIds();
+
+        if (filiereIds == null || filiereIds.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Vous devez sélectionner au moins un type de formation (Formation Initiale et/ou Formation Temps Aménagé)"
+                    "Sélectionnez au moins une filière pour la " + label
             );
         }
 
-        if (request.formations().size() > 2) {
+        if (filiereIds.size() > 3) {
             throw new IllegalArgumentException(
-                    "Vous ne pouvez sélectionner que les types de formations valides (Initiale et/ou Temps Aménagé)"
+                    "Vous ne pouvez pas sélectionner plus de 3 filières pour la " + label
             );
         }
 
-        Set<FormationType> selectedTypes = new HashSet<>();
+        Set<Long> uniqueFiliereIds = new LinkedHashSet<>(filiereIds);
+
+        if (uniqueFiliereIds.size() != filiereIds.size()) {
+            throw new IllegalArgumentException(
+                    "Une filière ne peut pas être sélectionnée plusieurs fois"
+            );
+        }
+
+        // 5. Load and validate the filieres (they must belong to this instance)
+        Map<Long, Filiere> filiereMap = new HashMap<>();
+        filiereRepository.findAllById(uniqueFiliereIds)
+                .forEach(filiere -> filiereMap.put(filiere.getId(), filiere));
+
+        if (filiereMap.size() != uniqueFiliereIds.size()) {
+            throw new IllegalArgumentException(
+                    "Une ou plusieurs filières sélectionnées sont introuvables"
+            );
+        }
 
         Candidature candidature = new Candidature();
         candidature.setStudentProfile(student);
         candidature.setAcademicYear(academicYear);
+        candidature.setFormationType(formationType);
 
-        // 5. Process each formation choice
-        for (FormationCandidatureRequest formationRequest : request.formations()) {
+        FormationCandidature formation = new FormationCandidature();
+        formation.setFormationType(formationType);
+        formation.setStatus(CandidatureStatus.SUBMITTED);
 
-            FormationType type = formationRequest.formationType();
+        int order = 1;
+        for (Long filiereId : filiereIds) {
+            Filiere filiere = filiereMap.get(filiereId);
 
-            if (type == null) {
-                throw new IllegalArgumentException("Le type de formation est obligatoire.");
-            }
-
-            if (!selectedTypes.add(type)) {
+            if (!filiere.isActive()) {
                 throw new IllegalArgumentException(
-                        "Type de formation sélectionné plusieurs fois : " + type
+                        "La filière '" + filiere.getName() + "' n'est plus active"
                 );
             }
 
-            List<Long> filiereIdsList = formationRequest.filiereIds();
-
-            if (filiereIdsList == null || filiereIdsList.isEmpty()) {
+            if (filiere.getFormationType() != formationType) {
                 throw new IllegalArgumentException(
-                        "Sélectionnez au moins une filière pour la formation " + type
+                        "La filière '" + filiere.getName() + "' n'appartient pas à la " + label
                 );
             }
 
-            // Student can apply for at most 3 filieres per formation
-            if (filiereIdsList.size() > 3) {
-                throw new IllegalArgumentException(
-                        "Vous ne pouvez pas sélectionner plus de 3 filières pour la formation " + type
-                );
-            }
+            CandidatureChoix choix = new CandidatureChoix();
+            choix.setFiliere(filiere);
+            choix.setOrdre(order++);
 
-            // Prevent duplicate filiere IDs
-            Set<Long> filiereIdsSet = new LinkedHashSet<>(filiereIdsList);
-
-            if (filiereIdsSet.size() != filiereIdsList.size()) {
-                throw new IllegalArgumentException(
-                        "Une filière ne peut pas être sélectionnée plusieurs fois dans la même formation"
-                );
-            }
-
-            // Load filieres
-            Map<Long, Filiere> filiereMap = new HashMap<>();
-            filiereRepository.findAllById(filiereIdsSet).forEach(f -> {
-                if (filiereIdsSet.contains(f.getId())) {
-                    filiereMap.put(f.getId(), f);
-                }
-            });
-
-            if (filiereMap.size() != filiereIdsSet.size()) {
-                throw new IllegalArgumentException(
-                        "Une ou plusieurs filières sélectionnées sont introuvables"
-                );
-            }
-
-            FormationCandidature formation = new FormationCandidature();
-            formation.setFormationType(type);
-            formation.setStatus(CandidatureStatus.SUBMITTED);
-
-            // Validate each filiere in the chosen order (Choix 1, Choix 2, Choix 3)
-            int order = 1;
-            for (Long filiereId : filiereIdsList) {
-                Filiere filiere = filiereMap.get(filiereId);
-
-                if (!filiere.isActive()) {
-                    throw new IllegalArgumentException(
-                            "La filière '" + filiere.getName() + "' n'est plus active"
-                    );
-                }
-
-                if (!isAvailable(filiere, type)) {
-                    String typeLabel = type == FormationType.INITIALE ? "Temps Initial" : "Temps Aménagé";
-                    throw new IllegalArgumentException(
-                            "La filière '" + filiere.getName() + "' n'est pas ouverte en " + typeLabel
-                    );
-                }
-
-                CandidatureChoix choix = new CandidatureChoix();
-                choix.setFiliere(filiere);
-                choix.setOrdre(order++);
-
-                formation.addChoix(choix);
-            }
-
-            candidature.addFormation(formation);
+            formation.addChoix(choix);
         }
+
+        candidature.addFormation(formation);
 
         // 6. Save the complete candidature
         Candidature saved = candidatureRepository.save(candidature);
@@ -201,6 +169,8 @@ public class CandidatureService {
     // GET STUDENT CANDIDATURE
     public CandidatureResponse getMyCandidature(String keycloakId, String email) {
 
+        FormationType formationType = instanceConfig.formationType();
+
         StudentProfile student = findStudentOpt(keycloakId, email)
                 .orElseThrow(() ->
                         new ResponseStatusException(
@@ -209,11 +179,16 @@ public class CandidatureService {
                         ));
 
         Candidature candidature = candidatureRepository
-                .findByStudentProfileIdAndAcademicYear(student.getId(), academicYear)
+                .findByStudentProfileIdAndAcademicYearAndFormationType(
+                        student.getId(),
+                        instanceConfig.academicYear(),
+                        formationType
+                )
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
-                                "Aucune candidature trouvée pour l'année universitaire " + academicYear
+                                "Aucune candidature trouvée en " + instanceConfig.label()
+                                        + " pour l'année universitaire " + instanceConfig.academicYear()
                         ));
 
         return toResponse(candidature);
@@ -237,7 +212,11 @@ public class CandidatureService {
                         ));
 
         Candidature candidature = candidatureRepository
-                .findByStudentProfileIdAndAcademicYear(student.getId(), academicYear)
+                .findByStudentProfileIdAndAcademicYearAndFormationType(
+                        student.getId(),
+                        instanceConfig.academicYear(),
+                        instanceConfig.formationType()
+                )
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
@@ -257,9 +236,10 @@ public class CandidatureService {
         candidatureRepository.delete(candidature);
     }
 
-    // ADMIN: GET ALL CANDIDATURES
+    // ADMIN: GET ALL CANDIDATURES FOR THIS INSTANCE
     public List<AdminCandidatureResponse> getAllCandidatures() {
-        return candidatureRepository.findAllByOrderByCreatedAtDesc()
+        return candidatureRepository
+                .findAllByFormationTypeOrderByCreatedAtDesc(instanceConfig.formationType())
                 .stream()
                 .map(this::toAdminResponse)
                 .toList();
@@ -277,6 +257,13 @@ public class CandidatureService {
                                 HttpStatus.NOT_FOUND,
                                 "Candidature de formation introuvable : " + formationId
                         ));
+
+        if (formation.getFormationType() != instanceConfig.formationType()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Candidature de formation introuvable : " + formationId
+            );
+        }
 
         formation.setStatus(newStatus);
         FormationCandidature updated = formationCandidatureRepository.save(formation);
@@ -320,14 +307,6 @@ public class CandidatureService {
         }
 
         return Optional.empty();
-    }
-
-    // CHECK FILIERE AVAILABILITY
-    private boolean isAvailable(Filiere filiere, FormationType type) {
-        return switch (type) {
-            case INITIALE -> filiere.isInitialeAvailable();
-            case TEMPS_AMENAGE -> filiere.isAmenageAvailable();
-        };
     }
 
     // VALIDATE STUDENT PROFILE
@@ -393,8 +372,7 @@ public class CandidatureService {
                                     f.getId(),
                                     f.getName(),
                                     f.getDescription(),
-                                    f.isInitialeAvailable(),
-                                    f.isAmenageAvailable()
+                                    f.getFormationType()
                             );
                         })
                         .toList();

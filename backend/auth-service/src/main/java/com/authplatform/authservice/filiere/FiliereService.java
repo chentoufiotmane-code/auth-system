@@ -1,10 +1,12 @@
 package com.authplatform.authservice.filiere;
 
-import com.authplatform.authservice.condidature.entity.FormationType;
+import com.authplatform.authservice.config.InstanceConfig;
 import com.authplatform.authservice.filiere.dto.FiliereRequest;
 import com.authplatform.authservice.filiere.dto.FiliereResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -13,120 +15,82 @@ import java.util.List;
 public class FiliereService {
 
     private final FiliereRepository filiereRepository;
+    private final InstanceConfig instanceConfig;
 
-    public FiliereService(FiliereRepository filiereRepository) {
+    public FiliereService(FiliereRepository filiereRepository, InstanceConfig instanceConfig) {
         this.filiereRepository = filiereRepository;
+        this.instanceConfig = instanceConfig;
     }
 
     public List<FiliereResponse> getActiveFilieres() {
-        return filiereRepository.findByActiveTrueOrderByNameAsc()
+        return filiereRepository
+                .findByActiveTrueAndFormationTypeOrderByNameAsc(instanceConfig.formationType())
                 .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     public FiliereResponse getFiliereById(Long id) {
-        Filiere filiere = filiereRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Filière introuvable : " + id
-                        ));
-
+        Filiere filiere = findFiliere(id);
         return toResponse(filiere);
     }
 
-    // ADD FILIERE
     @Transactional
     public FiliereResponse addFiliere(FiliereRequest request) {
+        String name = request.name().trim();
 
-        if (filiereRepository.existsByNameIgnoreCase(request.name().trim())) {
-            throw new IllegalArgumentException(
-                    "Une filière avec ce nom existe déjà"
-            );
+        if (filiereRepository.existsByNameIgnoreCaseAndFormationType(
+                name, instanceConfig.formationType())) {
+            throw new IllegalArgumentException("Une filière avec ce nom existe déjà pour cette formation");
         }
 
         Filiere filiere = new Filiere();
-
-        filiere.setName(request.name().trim());
+        filiere.setName(name);
         filiere.setDescription(request.description());
+        filiere.setFormationType(instanceConfig.formationType());
         filiere.setActive(true);
-        filiere.setInitialeAvailable(request.initialeAvailable());
-        filiere.setAmenageAvailable(request.amenageAvailable());
 
-        Filiere savedFiliere = filiereRepository.save(filiere);
-
-        return toResponse(savedFiliere);
+        return toResponse(filiereRepository.save(filiere));
     }
 
-    // UPDATE FILIERE
     @Transactional
     public FiliereResponse updateFiliere(Long id, FiliereRequest request) {
-
         Filiere filiere = findFiliere(id);
+        String name = request.name().trim();
 
-        if (filiereRepository.existsByNameIgnoreCaseAndIdNot(
-                request.name().trim(), id)) {
-
-            throw new IllegalArgumentException(
-                    "Une autre filière possède déjà ce nom"
-            );
+        if (filiereRepository.existsByNameIgnoreCaseAndFormationTypeAndIdNot(
+                name, instanceConfig.formationType(), id)) {
+            throw new IllegalArgumentException("Une autre filière possède déjà ce nom pour cette formation");
         }
 
-        filiere.setName(request.name().trim());
+        filiere.setName(name);
         filiere.setDescription(request.description());
-        filiere.setInitialeAvailable(request.initialeAvailable());
-        filiere.setAmenageAvailable(request.amenageAvailable());
 
-        Filiere updatedFiliere = filiereRepository.save(filiere);
-
-        return toResponse(updatedFiliere);
+        return toResponse(filiereRepository.save(filiere));
     }
 
-    // REMOVE FILIERE (SOFT DELETE)
     @Transactional
     public void removeFiliere(Long id) {
-
         Filiere filiere = findFiliere(id);
-
         filiere.setActive(false);
-
         filiereRepository.save(filiere);
     }
 
-    // FIND FILIERE
     private Filiere findFiliere(Long id) {
-        return filiereRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Filière introuvable : " + id
-                        ));
+        return filiereRepository
+                .findByIdAndFormationType(id, instanceConfig.formationType())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Filière introuvable : " + id
+                ));
     }
 
-    public List<FiliereResponse> getFilieresByFormation(FormationType type) {
-
-        List<Filiere> filieres;
-
-        if (type == FormationType.INITIALE) {
-            filieres = filiereRepository
-                    .findByActiveTrueAndInitialeAvailableTrueOrderByNameAsc();
-        } else {
-            filieres = filiereRepository
-                    .findByActiveTrueAndAmenageAvailableTrueOrderByNameAsc();
-        }
-
-        return filieres.stream()
-                .map(this::toResponse)
-                .toList();
-    }
-
-    // ENTITY TO DTO
     private FiliereResponse toResponse(Filiere filiere) {
         return new FiliereResponse(
                 filiere.getId(),
                 filiere.getName(),
                 filiere.getDescription(),
-                filiere.isInitialeAvailable(),
-                filiere.isAmenageAvailable()
+                filiere.getFormationType()
         );
     }
 }

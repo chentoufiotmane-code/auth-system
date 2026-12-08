@@ -9,7 +9,6 @@ import {
   CandidatureStatus,
   Filiere,
   FormationCandidatureResponse,
-  FormationType
 } from '../models/candidature';
 
 @Injectable({
@@ -32,10 +31,7 @@ export class CandidatureService {
     return this.http.delete<void>(`${this.baseUrl}/api/candidatures/me`);
   }
 
-  getFilieresByFormation(type: FormationType): Observable<Filiere[]> {
-    return this.http.get<Filiere[]>(`${this.baseUrl}/api/filieres/formation/${type}`);
-  }
-
+  // Filières are already scoped to this instance's formation type by the backend.
   getActiveFilieres(): Observable<Filiere[]> {
     return this.http.get<Filiere[]>(`${this.baseUrl}/api/filieres`);
   }

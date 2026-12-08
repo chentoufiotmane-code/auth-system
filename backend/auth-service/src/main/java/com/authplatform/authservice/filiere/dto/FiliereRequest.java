@@ -10,10 +10,6 @@ public record FiliereRequest(
         String name,
 
         @Size(max = 1000, message = "La description est trop longue")
-        String description,
-
-        boolean initialeAvailable,
-        boolean amenageAvailable
-
+        String description
 ) {
 }
