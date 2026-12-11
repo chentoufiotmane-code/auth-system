@@ -17,11 +17,23 @@ export interface CandidatureRequest {
   filiereIds: number[];
 }
 
+export interface CandidatureChoixResponse {
+  id: number;
+  filiereId: number;
+  filiereName: string;
+  filiereDescription: string;
+  formationType: FormationType;
+  ordre: number;
+  status: CandidatureStatus;
+  decidedAt: string | null;
+}
+
 export interface FormationCandidatureResponse {
   id: number;
   formationType: FormationType;
   status: CandidatureStatus;
   filieres: Filiere[];
+  choix: CandidatureChoixResponse[];
 }
 
 export interface CandidatureResponse {

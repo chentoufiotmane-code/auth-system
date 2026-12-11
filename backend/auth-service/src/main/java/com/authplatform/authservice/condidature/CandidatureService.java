@@ -1,6 +1,7 @@
 package com.authplatform.authservice.condidature;
 
 import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
+import com.authplatform.authservice.condidature.dto.CandidatureChoixResponse;
 import com.authplatform.authservice.condidature.dto.CandidatureRequest;
 import com.authplatform.authservice.condidature.dto.CandidatureResponse;
 import com.authplatform.authservice.condidature.dto.FormationCandidatureResponse;
@@ -150,6 +151,7 @@ public class CandidatureService {
             CandidatureChoix choix = new CandidatureChoix();
             choix.setFiliere(filiere);
             choix.setOrdre(order++);
+            choix.setStatus(CandidatureStatus.SUBMITTED);
 
             formation.addChoix(choix);
         }
@@ -228,7 +230,22 @@ public class CandidatureService {
                 .toList();
     }
 
-    // ADMIN: UPDATE FORMATION STATUS
+    // PROFESSOR: CANDIDATURES INVOLVING THE GIVEN FILIERES
+    public List<AdminCandidatureResponse> getCandidaturesForFiliereIds(
+            Collection<Long> filiereIds) {
+
+        if (filiereIds == null || filiereIds.isEmpty()) {
+            return List.of();
+        }
+
+        return candidatureRepository
+                .findAllByFiliereIds(filiereIds)
+                .stream()
+                .map(this::toAdminResponse)
+                .toList();
+    }
+
+    // ADMIN: UPDATE FORMATION STATUS (BULK OVERRIDE ON EVERY CHOICE)
     @Transactional
     public FormationCandidatureResponse updateFormationStatus(
             Long formationId,
@@ -243,7 +260,14 @@ public class CandidatureService {
 
         // Admins manage every formation type, whichever instance they are
         // connected to (both instances share the same database).
+        LocalDateTime decidedAt = LocalDateTime.now();
+        for (CandidatureChoix choix : formation.getChoix()) {
+            choix.setStatus(newStatus);
+            choix.setDecidedAt(decidedAt);
+            choix.setDecidedBy(null);
+        }
         formation.setStatus(newStatus);
+
         FormationCandidature updated = formationCandidatureRepository.save(formation);
 
         return toFormationResponse(updated);
@@ -365,30 +389,80 @@ public class CandidatureService {
     }
 
     private FormationCandidatureResponse toFormationResponse(FormationCandidature formation) {
-        List<FiliereResponse> filieres =
-                formation.getChoix()
-                        .stream()
-                        .sorted(Comparator.comparing(
-                                CandidatureChoix::getOrdre,
-                                Comparator.nullsLast(Comparator.naturalOrder())
-                        ))
-                        .map(choix -> {
-                            Filiere f = choix.getFiliere();
-                            return new FiliereResponse(
-                                    f.getId(),
-                                    f.getName(),
-                                    f.getDescription(),
-                                    f.getFormationType()
-                            );
-                        })
-                        .toList();
+        List<CandidatureChoix> orderedChoix = formation.getChoix()
+                .stream()
+                .sorted(Comparator.comparing(
+                        CandidatureChoix::getOrdre,
+                        Comparator.nullsLast(Comparator.naturalOrder())
+                ))
+                .toList();
+
+        List<FiliereResponse> filieres = orderedChoix.stream()
+                .map(choix -> {
+                    Filiere f = choix.getFiliere();
+                    return new FiliereResponse(
+                            f.getId(),
+                            f.getName(),
+                            f.getDescription(),
+                            f.getFormationType()
+                    );
+                })
+                .toList();
+
+        List<CandidatureChoixResponse> choix = orderedChoix.stream()
+                .map(this::toChoiceResponse)
+                .toList();
 
         return new FormationCandidatureResponse(
                 formation.getId(),
                 formation.getFormationType(),
                 formation.getStatus(),
-                filieres
+                filieres,
+                choix
         );
+    }
+
+    public CandidatureChoixResponse toChoiceResponse(CandidatureChoix choix) {
+        Filiere filiere = choix.getFiliere();
+
+        return new CandidatureChoixResponse(
+                choix.getId(),
+                filiere.getId(),
+                filiere.getName(),
+                filiere.getDescription(),
+                filiere.getFormationType(),
+                choix.getOrdre(),
+                choix.effectiveStatus(),
+                choix.getDecidedAt()
+        );
+    }
+
+    /**
+     * Derives the overall formation status from the individual choice
+     * decisions. Legacy choices with a null status count as SUBMITTED.
+     */
+    public static CandidatureStatus deriveStatus(Collection<CandidatureChoix> choix) {
+        if (choix == null || choix.isEmpty()) {
+            return CandidatureStatus.SUBMITTED;
+        }
+
+        List<CandidatureStatus> statuses = choix.stream()
+                .map(CandidatureChoix::effectiveStatus)
+                .toList();
+
+        if (statuses.contains(CandidatureStatus.ACCEPTED)) {
+            return CandidatureStatus.ACCEPTED;
+        }
+
+        if (statuses.contains(CandidatureStatus.UNDER_REVIEW)) {
+            return CandidatureStatus.UNDER_REVIEW;
+        }
+
+        if (statuses.stream().allMatch(status -> status == CandidatureStatus.REJECTED)) {
+            return CandidatureStatus.REJECTED;
+        }
+
+        return CandidatureStatus.SUBMITTED;
     }
 
     private AdminCandidatureResponse toAdminResponse(Candidature candidature) {

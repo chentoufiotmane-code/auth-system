@@ -1,0 +1,269 @@
+<div class="admin-page">
+  <div class="admin-container">
+
+    <header class="page-header">
+      <div class="header-icon">👨‍🏫</div>
+      <div>
+        <h1>Mes candidatures</h1>
+        <p>Vous pouvez accepter ou refuser les candidatures de vos filières uniquement.</p>
+      </div>
+    </header>
+
+    <!-- MY FILIERES -->
+    <div class="my-filieres">
+      <span class="my-filieres-label">Vos filières :</span>
+      @for (filiere of myFilieres; track filiere.id) {
+        <span class="filiere-pill">
+          {{ filiere.name }}
+          <small>{{ getFormationLabel(filiere.formationType) }}</small>
+        </span>
+      }
+      @if (myFilieres.length === 0) {
+        <span class="no-filiere">Aucune filière ne vous est affectée.</span>
+      }
+    </div>
+
+    <!-- METRICS -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-num">{{ candidatures.length }}</span>
+        <span class="metric-label">Candidatures reçues</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-num">{{ countPending }}</span>
+        <span class="metric-label">À traiter (vos vœux)</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-num">{{ countUnderReview }}</span>
+        <span class="metric-label">En examen</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-num">{{ countDecided }}</span>
+        <span class="metric-label">Décidés</span>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    @if (errorMessage) {
+      <div class="message error" role="alert">{{ errorMessage }}</div>
+    }
+    @if (successMessage) {
+      <div class="message success" role="status">{{ successMessage }}</div>
+    }
+
+    <!-- FILTERS -->
+    <div class="filters-toolbar">
+      <div class="search-box">
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          placeholder="Rechercher par nom, email ou filière...">
+      </div>
+
+      <div class="filter-group">
+        <label>Filière :</label>
+        <select [(ngModel)]="selectedFiliereFilter">
+          <option value="ALL">Toutes mes filières</option>
+          @for (filiere of myFilieres; track filiere.id) {
+            <option [value]="filiere.id">{{ filiere.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Statut :</label>
+        <select [(ngModel)]="selectedStatusFilter">
+          <option value="ALL">Tous les statuts</option>
+          <option value="SUBMITTED">En attente</option>
+          <option value="UNDER_REVIEW">En examen</option>
+          <option value="ACCEPTED">Admis / Retenu</option>
+          <option value="REJECTED">Refusé</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn secondary-btn" (click)="load()">
+        🔄 Actualiser
+      </button>
+    </div>
+
+    @if (loading) {
+      <div class="message info">Chargement des candidatures...</div>
+    }
+
+    @if (!loading && filteredCandidatures.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">📂</div>
+        <h3>Aucune candidature</h3>
+        <p>Aucun dossier ne correspond à vos filières ou aux filtres actuels.</p>
+      </div>
+    }
+
+    @if (!loading && filteredCandidatures.length > 0) {
+      <div class="candidatures-list">
+        @for (candidature of filteredCandidatures; track candidature.id) {
+          <div class="candidature-card">
+
+            <div class="candidate-header">
+              <div class="candidate-identity">
+                <h3>{{ candidature.firstName }} {{ candidature.lastName }}</h3>
+                <span class="candidate-email">{{ candidature.email }}</span>
+                @if (candidature.phone) {
+                  <span class="candidate-phone">📞 {{ candidature.phone }}</span>
+                }
+              </div>
+
+              <div class="candidate-meta">
+                <span class="year-pill">{{ candidature.academicYear }}</span>
+                <span class="date-hint">
+                  Déposé le {{ candidature.createdAt | date:'dd/MM/yyyy à HH:mm' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="academic-summary">
+              <div class="academic-item">
+                <span class="meta-label">Diplôme :</span>
+                <strong>
+                  {{ candidature.diplomaType }}
+                  @if (candidature.diplomaName) {
+                    <span>({{ candidature.diplomaName }})</span>
+                  }
+                </strong>
+              </div>
+              @if (candidature.institution) {
+                <div class="academic-item">
+                  <span class="meta-label">Établissement :</span>
+                  <strong>{{ candidature.institution }}</strong>
+                </div>
+              }
+              @if (candidature.graduationYear) {
+                <div class="academic-item">
+                  <span class="meta-label">Année d'obtention :</span>
+                  <strong>{{ candidature.graduationYear }}</strong>
+                </div>
+              }
+              @if (candidature.firstYearGrade !== null) {
+                <div class="academic-item">
+                  <span class="meta-label">Moyenne 1ère année :</span>
+                  <strong class="grade-badge">{{ candidature.firstYearGrade }} / 20</strong>
+                </div>
+              }
+              @if (candidature.secondYearGrade !== null) {
+                <div class="academic-item">
+                  <span class="meta-label">Moyenne 2ème année :</span>
+                  <strong class="grade-badge">{{ candidature.secondYearGrade }} / 20</strong>
+                </div>
+              }
+              <div class="academic-item">
+                <span class="meta-label">Dossier PDF :</span>
+                @if (candidature.hasDocument) {
+                  <button
+                    type="button"
+                    class="btn-dossier"
+                    (click)="openDocument(candidature.studentProfileId, candidature.firstName + ' ' + candidature.lastName)">
+                    📄 Consulter le PDF
+                  </button>
+                } @else {
+                  <span class="no-doc">Aucun document joint</span>
+                }
+              </div>
+            </div>
+
+            @for (formation of candidature.formations; track formation.id) {
+              <div class="formation-box">
+                <div class="formation-box-header">
+                  <span class="formation-pill" [class.amenage]="formation.formationType === 'TEMPS_AMENAGE'">
+                    {{ getFormationLabel(formation.formationType) }}
+                  </span>
+                  <span class="status-badge" [ngClass]="getStatusBadgeClass(formation.status)">
+                    Statut global : {{ getStatusLabel(formation.status) }}
+                  </span>
+                </div>
+
+                <div class="choices-list">
+                  @for (choix of formation.choix; track choix.id) {
+                    <div class="choice-card" [class.owned]="isMine(choix)">
+                      <div class="choice-main">
+                        <span class="choice-tag">Choix {{ choix.ordre }}</span>
+                        <span class="filiere-name">{{ choix.filiereName }}</span>
+                        <span class="status-badge" [ngClass]="getStatusBadgeClass(choix.status)">
+                          {{ getStatusLabel(choix.status) }}
+                        </span>
+                        @if (!isMine(choix)) {
+                          <span class="read-only-tag">Hors de votre périmètre</span>
+                        }
+                      </div>
+
+                      @if (isMine(choix)) {
+                        <div class="choice-actions">
+                          <button
+                            type="button"
+                            class="status-btn btn-review"
+                            [class.active]="choix.status === 'UNDER_REVIEW'"
+                            [disabled]="updatingChoixId === choix.id"
+                            (click)="updateChoiceStatus(formation, choix, 'UNDER_REVIEW')">
+                            En examen
+                          </button>
+                          <button
+                            type="button"
+                            class="status-btn btn-accept"
+                            [class.active]="choix.status === 'ACCEPTED'"
+                            [disabled]="updatingChoixId === choix.id"
+                            (click)="updateChoiceStatus(formation, choix, 'ACCEPTED')">
+                            Retenu (Admis)
+                          </button>
+                          <button
+                            type="button"
+                            class="status-btn btn-reject"
+                            [class.active]="choix.status === 'REJECTED'"
+                            [disabled]="updatingChoixId === choix.id"
+                            (click)="updateChoiceStatus(formation, choix, 'REJECTED')">
+                            Non retenu
+                          </button>
+                          <button
+                            type="button"
+                            class="status-btn btn-reset"
+                            [class.active]="choix.status === 'SUBMITTED'"
+                            [disabled]="updatingChoixId === choix.id"
+                            (click)="updateChoiceStatus(formation, choix, 'SUBMITTED')">
+                            En attente
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+          </div>
+        }
+      </div>
+    }
+
+  </div>
+</div>
+
+<!-- PDF PREVIEW MODAL -->
+@if (previewModalOpen) {
+  <div class="modal-backdrop" (click)="closePreview()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Dossier de candidature : {{ previewStudentName }}</h3>
+        <button type="button" class="close-btn" (click)="closePreview()">✕</button>
+      </div>
+      <div class="modal-body">
+        @if (previewPdfUrl) {
+          <iframe
+            [src]="previewPdfUrl"
+            width="100%"
+            height="600"
+            title="Dossier PDF">
+          </iframe>
+        } @else {
+          <div class="loading-pdf">Chargement du document PDF...</div>
+        }
+      </div>
+    </div>
+  </div>
+}

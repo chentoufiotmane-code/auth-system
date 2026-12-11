@@ -406,6 +406,11 @@
   font-weight: 500;
 }
 
+.choice-status {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 /* STATUS ACTIONS BAR */
 .status-actions-bar {
   border-top: 1px dashed #e2e8f0;

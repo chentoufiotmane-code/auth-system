@@ -12,6 +12,8 @@ public interface FiliereRepository extends JpaRepository<Filiere, Long> {
 
     List<Filiere> findByFormationTypeOrderByNameAsc(FormationType formationType);
 
+    List<Filiere> findAllByOrderByFormationTypeAscNameAsc();
+
     Optional<Filiere> findByIdAndFormationType(Long id, FormationType formationType);
 
     long countByFormationType(FormationType formationType);

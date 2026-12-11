@@ -156,9 +156,12 @@
 
               <!-- ORDERED CHOICES -->
               <div class="filiere-choices-list">
-                <div *ngFor="let filiere of formation.filieres; let idx = index" class="filiere-choice-row">
-                  <span class="choice-tag">Choix {{ idx + 1 }}</span>
-                  <span class="filiere-name">{{ filiere.name }}</span>
+                <div *ngFor="let choix of formation.choix" class="filiere-choice-row">
+                  <span class="choice-tag">Choix {{ choix.ordre }}</span>
+                  <span class="filiere-name">{{ choix.filiereName }}</span>
+                  <span class="status-badge choice-status" [ngClass]="getStatusBadgeClass(choix.status)">
+                    {{ getStatusLabel(choix.status) }}
+                  </span>
                 </div>
               </div>
 

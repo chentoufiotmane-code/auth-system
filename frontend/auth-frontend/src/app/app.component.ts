@@ -33,6 +33,13 @@ import { InstanceConfigService } from './services/instance-config.service';
             <a routerLink="/admin" routerLinkActive="active">
               Admin
             </a>
+            <a routerLink="/super-admin/professeurs" routerLinkActive="active">
+              Comptes professeurs
+            </a>
+          } @else if (auth.hasRole('PROFESSEUR')) {
+            <a routerLink="/professeur" routerLinkActive="active">
+              Mes candidatures
+            </a>
           } @else {
             <a routerLink="/dashboard" routerLinkActive="active">
               Tableau de bord

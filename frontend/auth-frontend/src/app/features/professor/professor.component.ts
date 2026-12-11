@@ -1,0 +1,276 @@
+import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import {
+  AdminCandidature,
+  CandidatureChoixResponse,
+  CandidatureStatus,
+  FormationCandidatureResponse,
+  FormationType,
+} from '../../models/candidature';
+import { ProfessorFiliere } from '../../models/professor';
+import { ProfessorService } from '../../services/professor.service';
+
+@Component({
+  selector: 'app-professor-candidatures',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './professor.component.html',
+  styleUrl: './professor.component.css',
+})
+export class ProfessorComponent implements OnInit {
+  private readonly professorService = inject(ProfessorService);
+  private readonly sanitizer = inject(DomSanitizer);
+
+  loading = true;
+  updatingChoixId: number | null = null;
+  errorMessage = '';
+  successMessage = '';
+
+  myFilieres: ProfessorFiliere[] = [];
+  private myFiliereIds = new Set<number>();
+  candidatures: AdminCandidature[] = [];
+
+  // Filters
+  searchTerm = '';
+  selectedStatusFilter = 'ALL';
+  selectedFiliereFilter = 'ALL';
+
+  // PDF preview
+  previewModalOpen = false;
+  previewStudentName = '';
+  previewPdfUrl: SafeResourceUrl | null = null;
+  private currentObjectUrl: string | null = null;
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.professorService.getMyFilieres().subscribe({
+      next: (filieres) => {
+        this.myFilieres = filieres;
+        this.myFiliereIds = new Set(filieres.map((f) => f.id));
+        this.loadCandidatures();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.errorMessage = this.readError(
+          err,
+          'Impossible de charger vos filières. Assurez-vous d\'avoir le rôle PROFESSEUR.'
+        );
+        this.loading = false;
+      },
+    });
+  }
+
+  private loadCandidatures(): void {
+    this.professorService.getMyCandidatures().subscribe({
+      next: (candidatures) => {
+        this.candidatures = candidatures;
+        this.loading = false;
+      },
+      error: (err: HttpErrorResponse) => {
+        this.errorMessage = this.readError(
+          err,
+          'Impossible de charger les candidatures.'
+        );
+        this.loading = false;
+      },
+    });
+  }
+
+  get filteredCandidatures(): AdminCandidature[] {
+    const term = this.searchTerm.toLowerCase().trim();
+
+    return this.candidatures.filter((candidature) => {
+      const matchesSearch =
+        !term ||
+        candidature.firstName?.toLowerCase().includes(term) ||
+        candidature.lastName?.toLowerCase().includes(term) ||
+        candidature.email?.toLowerCase().includes(term) ||
+        candidature.formations.some((formation) =>
+          formation.choix.some((choix) =>
+            choix.filiereName.toLowerCase().includes(term)
+          )
+        );
+
+      const matchesFiliere =
+        this.selectedFiliereFilter === 'ALL' ||
+        candidature.formations.some((formation) =>
+          formation.choix.some(
+            (choix) =>
+              String(choix.filiereId) === this.selectedFiliereFilter
+          )
+        );
+
+      const matchesStatus =
+        this.selectedStatusFilter === 'ALL' ||
+        candidature.formations.some((formation) =>
+          formation.choix.some(
+            (choix) =>
+              this.isMine(choix) &&
+              choix.status === this.selectedStatusFilter
+          )
+        );
+
+      return matchesSearch && matchesFiliere && matchesStatus;
+    });
+  }
+
+  get countPending(): number {
+    return this.countMineByStatus('SUBMITTED');
+  }
+
+  get countUnderReview(): number {
+    return this.countMineByStatus('UNDER_REVIEW');
+  }
+
+  get countDecided(): number {
+    return (
+      this.countMineByStatus('ACCEPTED') +
+      this.countMineByStatus('REJECTED')
+    );
+  }
+
+  private countMineByStatus(status: CandidatureStatus): number {
+    let count = 0;
+    for (const candidature of this.candidatures) {
+      for (const formation of candidature.formations) {
+        count += formation.choix.filter(
+          (choix) => this.isMine(choix) && choix.status === status
+        ).length;
+      }
+    }
+    return count;
+  }
+
+  get allChoix(): CandidatureChoixResponse[] {
+    return this.candidatures
+      .flatMap((c) => c.formations)
+      .flatMap((f) => f.choix);
+  }
+
+  isMine(choix: CandidatureChoixResponse): boolean {
+    return this.myFiliereIds.has(choix.filiereId);
+  }
+
+  updateChoiceStatus(
+    formation: FormationCandidatureResponse,
+    choix: CandidatureChoixResponse,
+    status: CandidatureStatus
+  ): void {
+    this.updatingChoixId = choix.id;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.professorService.updateChoiceStatus(choix.id, status).subscribe({
+      next: (updated) => {
+        choix.status = updated.status;
+        choix.decidedAt = updated.decidedAt;
+        formation.status = this.deriveStatus(formation);
+        this.updatingChoixId = null;
+        this.successMessage = `Décision enregistrée pour ${updated.filiereName}.`;
+      },
+      error: (err: HttpErrorResponse) => {
+        this.updatingChoixId = null;
+        this.errorMessage = this.readError(
+          err,
+          'Échec de l\'enregistrement de la décision.'
+        );
+      },
+    });
+  }
+
+  openDocument(studentProfileId: number, studentName: string): void {
+    this.previewStudentName = studentName;
+    this.previewModalOpen = true;
+
+    this.professorService.getStudentDocument(studentProfileId).subscribe({
+      next: (blob) => {
+        if (this.currentObjectUrl) {
+          URL.revokeObjectURL(this.currentObjectUrl);
+        }
+        this.currentObjectUrl = URL.createObjectURL(blob);
+        this.previewPdfUrl =
+          this.sanitizer.bypassSecurityTrustResourceUrl(this.currentObjectUrl);
+      },
+      error: () => {
+        this.errorMessage =
+          'Impossible de charger le dossier PDF pour cet étudiant.';
+        this.closePreview();
+      },
+    });
+  }
+
+  closePreview(): void {
+    this.previewModalOpen = false;
+    if (this.currentObjectUrl) {
+      URL.revokeObjectURL(this.currentObjectUrl);
+      this.currentObjectUrl = null;
+    }
+    this.previewPdfUrl = null;
+  }
+
+  getStatusBadgeClass(status: string): string {
+    switch (status) {
+      case 'SUBMITTED':
+        return 'badge-submitted';
+      case 'UNDER_REVIEW':
+        return 'badge-review';
+      case 'ACCEPTED':
+        return 'badge-accepted';
+      case 'REJECTED':
+        return 'badge-rejected';
+      default:
+        return 'badge-default';
+    }
+  }
+
+  getStatusLabel(status: string): string {
+    switch (status) {
+      case 'SUBMITTED':
+        return 'En attente';
+      case 'UNDER_REVIEW':
+        return 'En examen';
+      case 'ACCEPTED':
+        return 'Admis / Retenu';
+      case 'REJECTED':
+        return 'Refusé';
+      default:
+        return status;
+    }
+  }
+
+  getFormationLabel(formationType: FormationType): string {
+    return formationType === 'INITIALE'
+      ? 'Formation Initiale'
+      : 'Formation Temps Aménagé';
+  }
+
+  private deriveStatus(
+    formation: FormationCandidatureResponse
+  ): CandidatureStatus {
+    const statuses = formation.choix.map((c) => c.status);
+
+    if (statuses.includes('ACCEPTED')) {
+      return 'ACCEPTED';
+    }
+    if (statuses.includes('UNDER_REVIEW')) {
+      return 'UNDER_REVIEW';
+    }
+    if (statuses.length > 0 && statuses.every((s) => s === 'REJECTED')) {
+      return 'REJECTED';
+    }
+    return 'SUBMITTED';
+  }
+
+  private readError(err: HttpErrorResponse, fallback: string): string {
+    const detail = err.error?.detail ?? err.error?.message;
+    return typeof detail === 'string' && detail.trim() ? detail : fallback;
+  }
+}

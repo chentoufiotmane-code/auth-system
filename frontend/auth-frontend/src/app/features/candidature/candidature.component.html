@@ -84,13 +84,16 @@
             <div class="choices-container">
               <h4>Filières choisies par ordre de priorité :</h4>
               <ol class="ordered-choices">
-                <li *ngFor="let filiere of formation.filieres; let idx = index">
+                <li *ngFor="let choix of formation.choix; let idx = index">
                   <div class="choice-item">
                     <span class="choice-rank">Choix {{ idx + 1 }}</span>
                     <div class="choice-details">
-                      <strong>{{ filiere.name }}</strong>
-                      <p *ngIf="filiere.description">{{ filiere.description }}</p>
+                      <strong>{{ choix.filiereName }}</strong>
+                      <p *ngIf="choix.filiereDescription">{{ choix.filiereDescription }}</p>
                     </div>
+                    <span class="status-badge choice-status" [ngClass]="getStatusBadgeClass(choix.status)">
+                      {{ getStatusLabel(choix.status) }}
+                    </span>
                   </div>
                 </li>
               </ol>

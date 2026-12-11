@@ -1,0 +1,238 @@
+<div class="admin-page">
+  <div class="admin-container">
+
+    <header class="page-header">
+      <div class="header-icon">👩‍🏫</div>
+      <div>
+        <h1>Comptes professeurs</h1>
+        <p>Créez les comptes et affectez chaque professeur à une ou deux filières.</p>
+      </div>
+    </header>
+
+    <!-- METRICS -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-num">{{ professors.length }}</span>
+        <span class="metric-label">Professeurs</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-num">{{ activeCount }}</span>
+        <span class="metric-label">Comptes actifs</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-num">{{ assignedFilieresCount }}</span>
+        <span class="metric-label">Filières couvertes</span>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    @if (errorMessage) {
+      <div class="message error" role="alert">{{ errorMessage }}</div>
+    }
+    @if (successMessage) {
+      <div class="message success" role="status">{{ successMessage }}</div>
+    }
+
+    <!-- TOOLBAR -->
+    <div class="filters-toolbar">
+      <div class="search-box">
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          placeholder="Rechercher par nom, email ou filière...">
+      </div>
+
+      <button type="button" class="btn primary-btn" (click)="openCreate()">
+        + Nouveau professeur
+      </button>
+
+      <button type="button" class="btn secondary-btn" (click)="loadAll()">
+        🔄 Actualiser
+      </button>
+    </div>
+
+    @if (loading) {
+      <div class="message info">Chargement des professeurs...</div>
+    }
+
+    @if (!loading && filteredProfessors.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">📂</div>
+        <h3>Aucun professeur</h3>
+        <p>Créez un premier compte professeur pour commencer.</p>
+      </div>
+    }
+
+    @if (!loading && filteredProfessors.length > 0) {
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Professeur</th>
+              <th>Filières</th>
+              <th>Statut</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (professor of filteredProfessors; track professor.id) {
+              <tr [class.inactive]="!professor.active">
+                <td>
+                  <div class="professor-name">
+                    {{ professor.firstName }} {{ professor.lastName }}
+                  </div>
+                  <div class="professor-email">{{ professor.email }}</div>
+                </td>
+                <td>
+                  <div class="filiere-chips">
+                    @for (filiere of professor.filieres; track filiere.id) {
+                      <span class="filiere-chip">
+                        {{ filiere.name }}
+                        <small>{{ getFormationLabel(filiere.formationType) }}</small>
+                      </span>
+                    }
+                    @if (professor.filieres.length === 0) {
+                      <span class="no-filiere">Aucune filière</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="status-badge" [ngClass]="professor.active ? 'badge-accepted' : 'badge-rejected'">
+                    {{ professor.active ? 'Actif' : 'Désactivé' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="btn small-btn" (click)="openEdit(professor)">
+                      ✏️ Modifier
+                    </button>
+                    <button
+                      type="button"
+                      class="btn small-btn"
+                      [ngClass]="professor.active ? 'danger-btn' : 'success-btn'"
+                      [disabled]="togglingId === professor.id"
+                      (click)="toggleStatus(professor)">
+                      {{ professor.active ? 'Désactiver' : 'Réactiver' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+  </div>
+</div>
+
+<!-- CREATE / EDIT MODAL -->
+@if (formOpen) {
+  <div class="modal-backdrop" (click)="closeForm()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editing ? 'Modifier le professeur' : 'Nouveau professeur' }}</h3>
+        <button type="button" class="close-btn" (click)="closeForm()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        @if (formError) {
+          <div class="message error" role="alert">{{ formError }}</div>
+        }
+
+        <div class="form-row">
+          <label class="form-field">
+            <span>Prénom</span>
+            <input type="text" [(ngModel)]="form.firstName" maxlength="100">
+          </label>
+
+          <label class="form-field">
+            <span>Nom</span>
+            <input type="text" [(ngModel)]="form.lastName" maxlength="100">
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Email (identifiant de connexion)</span>
+          <input
+            type="email"
+            [(ngModel)]="form.email"
+            [disabled]="!!editing"
+            maxlength="150"
+            placeholder="prenom.nom@universite.dz">
+        </label>
+
+        @if (!editing) {
+          <label class="form-field">
+            <span>Mot de passe temporaire</span>
+            <input
+              type="text"
+              [(ngModel)]="form.temporaryPassword"
+              minlength="8"
+              placeholder="Minimum 8 caractères">
+            <small class="field-hint">
+              À communiquer au professeur : il devra le modifier à sa première connexion.
+            </small>
+          </label>
+        }
+
+        <div class="filiere-picker">
+          <div class="picker-header">
+            <span>Filières gérées <strong>(1 à 2)</strong></span>
+            <span class="picker-count">{{ form.filiereIds.length }} / 2</span>
+          </div>
+
+          <div class="filiere-group">
+            <h4>Formation Initiale</h4>
+            <div class="filiere-options">
+              @for (filiere of initialeFilieres; track filiere.id) {
+                <label class="filiere-option" [class.selected]="isFiliereSelected(filiere.id)">
+                  <input
+                    type="checkbox"
+                    [checked]="isFiliereSelected(filiere.id)"
+                    (change)="toggleFiliere(filiere.id)">
+                  <span>{{ filiere.name }}</span>
+                </label>
+              }
+              @if (initialeFilieres.length === 0) {
+                <span class="no-filiere">Aucune filière disponible</span>
+              }
+            </div>
+          </div>
+
+          <div class="filiere-group">
+            <h4>Formation Temps Aménagé</h4>
+            <div class="filiere-options">
+              @for (filiere of amenageFilieres; track filiere.id) {
+                <label class="filiere-option" [class.selected]="isFiliereSelected(filiere.id)">
+                  <input
+                    type="checkbox"
+                    [checked]="isFiliereSelected(filiere.id)"
+                    (change)="toggleFiliere(filiere.id)">
+                  <span>{{ filiere.name }}</span>
+                </label>
+              }
+              @if (amenageFilieres.length === 0) {
+                <span class="no-filiere">Aucune filière disponible</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        @if (editing) {
+          <label class="active-toggle">
+            <input type="checkbox" [(ngModel)]="form.active">
+            <span>Compte actif (décochez pour bloquer la connexion)</span>
+          </label>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn secondary-btn" (click)="closeForm()">Annuler</button>
+        <button type="button" class="btn primary-btn" [disabled]="saving" (click)="save()">
+          {{ saving ? 'Enregistrement...' : (editing ? 'Enregistrer' : 'Créer le compte') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

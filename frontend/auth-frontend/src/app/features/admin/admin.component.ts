@@ -108,6 +108,7 @@ export class AdminComponent implements OnInit {
           const form = c.formations.find(f => f.id === formationId);
           if (form) {
             form.status = updatedFormation.status;
+            form.choix = updatedFormation.choix;
             break;
           }
         }

@@ -10,6 +10,7 @@ public record FormationCandidatureResponse(
         Long id,
         FormationType formationType,
         CandidatureStatus status,
-        List<FiliereResponse> filieres
+        List<FiliereResponse> filieres,
+        List<CandidatureChoixResponse> choix
 ) {
 }

@@ -31,3 +31,9 @@ app:
   keycloak:
     issuer: ${APP_KEYCLOAK_ISSUER:http://localhost:8083/realms/auth-platform}
     jwk-set-uri: ${APP_KEYCLOAK_JWK_SET_URI:http://localhost:8083/realms/auth-platform/protocol/openid-connect/certs}
+    admin:
+      # Internal Admin API used to create professor accounts.
+      server-url: ${APP_KEYCLOAK_ADMIN_SERVER_URL:http://localhost:8083}
+      realm: ${APP_KEYCLOAK_ADMIN_REALM:auth-platform}
+      client-id: ${APP_KEYCLOAK_ADMIN_CLIENT_ID:auth-service-admin}
+      client-secret: ${APP_KEYCLOAK_ADMIN_CLIENT_SECRET:}

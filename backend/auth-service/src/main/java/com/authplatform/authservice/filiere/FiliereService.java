@@ -30,6 +30,18 @@ public class FiliereService {
                 .toList();
     }
 
+    /**
+     * Global listing (both formation types) used by the super admin to
+     * assign filières to professors.
+     */
+    public List<FiliereResponse> getAllFilieres() {
+        return filiereRepository
+                .findAllByOrderByFormationTypeAscNameAsc()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
     public FiliereResponse getFiliereById(Long id) {
         Filiere filiere = findFiliere(id);
         return toResponse(filiere);
