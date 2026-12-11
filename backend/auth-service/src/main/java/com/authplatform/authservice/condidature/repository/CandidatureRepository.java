@@ -24,4 +24,10 @@ public interface CandidatureRepository
     );
 
     List<Candidature> findAllByFormationTypeOrderByCreatedAtDesc(FormationType formationType);
+
+    /**
+     * Global admin listing: every candidature, regardless of the instance
+     * (formation type) it was submitted on.
+     */
+    List<Candidature> findAllByOrderByCreatedAtDesc();
 }

@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { AdminCandidature, CandidatureStatus } from '../../models/candidature';
+import { AdminCandidature, CandidatureStatus, FormationType } from '../../models/candidature';
 import { CandidatureService } from '../../services/candidature.service';
 import { InstanceConfigService } from '../../services/instance-config.service';
 
@@ -29,10 +29,7 @@ export class AdminComponent implements OnInit {
   // Filters
   searchTerm = '';
   selectedStatusFilter = 'ALL';
-
-  get label(): string {
-    return this.instance.config().label;
-  }
+  selectedFormationFilter: 'ALL' | FormationType = 'ALL';
 
   // PDF Preview Modal
   previewModalOpen = false;
@@ -70,11 +67,15 @@ export class AdminComponent implements OnInit {
         (c.email && c.email.toLowerCase().includes(term)) ||
         (c.diplomaName && c.diplomaName.toLowerCase().includes(term));
 
-      // 2. Status filter
+      // 2. Formation type filter
+      const matchesFormation = this.selectedFormationFilter === 'ALL' ||
+        c.formations.some(f => f.formationType === this.selectedFormationFilter);
+
+      // 3. Status filter
       const matchesStatus = this.selectedStatusFilter === 'ALL' ||
         c.formations.some(f => f.status === this.selectedStatusFilter);
 
-      return matchesSearch && matchesStatus;
+      return matchesSearch && matchesFormation && matchesStatus;
     });
   }
 
@@ -165,6 +166,14 @@ export class AdminComponent implements OnInit {
       case 'ACCEPTED': return 'Admis / Retenu';
       case 'REJECTED': return 'Refusé';
       default: return status;
+    }
+  }
+
+  getFormationLabel(formationType: FormationType): string {
+    switch (formationType) {
+      case 'INITIALE': return 'Formation Initiale';
+      case 'TEMPS_AMENAGE': return 'Formation Temps Aménagé';
+      default: return formationType;
     }
   }
 }

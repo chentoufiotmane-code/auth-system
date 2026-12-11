@@ -24,6 +24,8 @@ export class CandidatureComponent implements OnInit {
   loading = true;
   submitting = false;
   cancelling = false;
+  downloading = false;
+  showConfirmDialog = false;
 
   profile: StudentProfile | null = null;
   profileIncomplete = false;
@@ -157,6 +159,27 @@ export class CandidatureComponent implements OnInit {
       return;
     }
 
+    // Open the in-app confirmation dialog instead of the browser default one.
+    this.showConfirmDialog = true;
+  }
+
+  getSelectedFilieres(): Filiere[] {
+    return this.selected
+      .filter((id): id is number => id !== null && id !== undefined && id > 0)
+      .map(id => this.filieres.find(f => f.id === id))
+      .filter((f): f is Filiere => f !== undefined);
+  }
+
+  cancelConfirm(): void {
+    if (this.submitting) {
+      return;
+    }
+    this.showConfirmDialog = false;
+  }
+
+  confirmSubmit(): void {
+    this.showConfirmDialog = false;
+
     const filiereIds = this.selected
       .filter((id): id is number => id !== null && id !== undefined && id > 0);
 
@@ -169,7 +192,7 @@ export class CandidatureComponent implements OnInit {
     this.candidatureService.submitCandidature(request).subscribe({
       next: (response) => {
         this.existingCandidature = response;
-        this.successMessage = 'Votre candidature a été soumise avec succès !';
+        this.successMessage = 'Votre candidature a été confirmée avec succès ! Vous pouvez télécharger votre récépissé.';
         this.submitting = false;
       },
       error: (err: HttpErrorResponse) => {
@@ -181,10 +204,46 @@ export class CandidatureComponent implements OnInit {
         } else if (err.status === 400) {
           this.errorMessage = 'Les informations de candidature sont invalides.';
         } else {
-          this.errorMessage = 'Une erreur est survenue lors de la soumission de votre candidature.';
+          this.errorMessage = 'Une erreur est survenue lors de la confirmation de votre candidature.';
         }
       }
     });
+  }
+
+  downloadReceipt(): void {
+    if (!this.existingCandidature) {
+      return;
+    }
+
+    this.downloading = true;
+    this.errorMessage = '';
+
+    this.candidatureService.downloadReceipt().subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `recepisse-candidature-${this.existingCandidature?.id ?? ''}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        this.downloading = false;
+      },
+      error: () => {
+        this.downloading = false;
+        this.errorMessage = 'Impossible de télécharger votre récépissé. Veuillez réessayer.';
+      }
+    });
+  }
+
+  isFinalized(): boolean {
+    if (!this.existingCandidature) {
+      return false;
+    }
+    // Candidatures created before the confirmation feature are treated as
+    // locked (finalized === null/undefined) so the receipt stays available.
+    return this.existingCandidature.finalized !== false;
   }
 
   cancelCandidature(): void {
@@ -216,8 +275,8 @@ export class CandidatureComponent implements OnInit {
   }
 
   canCancelCandidature(): boolean {
-    if (!this.existingCandidature) return false;
-    return this.existingCandidature.formations.every(f => f.status === 'SUBMITTED');
+    // Once a candidature is confirmed, the choices are final and locked.
+    return false;
   }
 
   getStatusBadgeClass(status: string): string {

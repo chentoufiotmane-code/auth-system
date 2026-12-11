@@ -28,6 +28,8 @@ export interface CandidatureResponse {
   id: number;
   academicYear: string;
   createdAt: string;
+  finalized: boolean;
+  confirmedAt: string | null;
   formations: FormationCandidatureResponse[];
 }
 

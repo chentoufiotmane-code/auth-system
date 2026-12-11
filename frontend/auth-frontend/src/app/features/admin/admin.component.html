@@ -4,8 +4,8 @@
     <header class="page-header">
       <div class="header-icon">🛡️</div>
       <div>
-        <h1>Gestion des Candidatures — {{ label }}</h1>
-        <p>Consultez, évaluez et validez les dossiers de candidature déposés en {{ label }} ({{ instance.config().academicYear }}).</p>
+        <h1>Gestion des Candidatures</h1>
+        <p>Toutes les formations (Formation Initiale et Formation Temps Aménagé) — année universitaire {{ instance.config().academicYear }}.</p>
       </div>
     </header>
 
@@ -44,6 +44,15 @@
           type="text"
           [(ngModel)]="searchTerm"
           placeholder="Rechercher par nom, email ou diplôme...">
+      </div>
+
+      <div class="filter-group">
+        <label>Formation :</label>
+        <select [(ngModel)]="selectedFormationFilter">
+          <option value="ALL">Toutes les formations</option>
+          <option value="INITIALE">Formation Initiale</option>
+          <option value="TEMPS_AMENAGE">Formation Temps Aménagé</option>
+        </select>
       </div>
 
       <div class="filter-group">
@@ -137,7 +146,7 @@
 
               <div class="formation-box-header">
                 <span class="formation-pill" [class.amenage]="formation.formationType === 'TEMPS_AMENAGE'">
-                  {{ label }}
+                  {{ getFormationLabel(formation.formationType) }}
                 </span>
 
                 <span class="status-badge" [ngClass]="getStatusBadgeClass(formation.status)">

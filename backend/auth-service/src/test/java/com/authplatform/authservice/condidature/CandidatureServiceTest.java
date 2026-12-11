@@ -3,6 +3,9 @@ package com.authplatform.authservice.condidature;
 import com.authplatform.authservice.condidature.dto.CandidatureRequest;
 import com.authplatform.authservice.condidature.dto.CandidatureResponse;
 import com.authplatform.authservice.condidature.entity.Candidature;
+import com.authplatform.authservice.condidature.entity.CandidatureChoix;
+import com.authplatform.authservice.condidature.entity.CandidatureStatus;
+import com.authplatform.authservice.condidature.entity.FormationCandidature;
 import com.authplatform.authservice.condidature.entity.FormationType;
 import com.authplatform.authservice.condidature.repository.CandidatureRepository;
 import com.authplatform.authservice.condidature.repository.FormationCandidatureRepository;
@@ -20,6 +23,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -219,5 +223,138 @@ class CandidatureServiceTest {
                 () -> candidatureService.submitCandidature("etudiant@test.com", request)
         );
         assertTrue(ex.getMessage().contains("déjà soumis"));
+    }
+
+    @Test
+    @DisplayName("Should mark the candidature as finalized and stamped on submission")
+    void testSubmitCandidature_FinalizesOnSubmission() {
+        stubInstance(FormationType.INITIALE);
+
+        when(studentProfileRepository.findByEmail("etudiant@test.com"))
+                .thenReturn(Optional.of(completeProfile));
+        when(candidatureRepository.existsByStudentProfileIdAndAcademicYearAndFormationType(
+                1L, "2025-2026", FormationType.INITIALE))
+                .thenReturn(false);
+        when(filiereRepository.findAllById(any()))
+                .thenReturn(List.of(filiereInitialeOne));
+        when(candidatureRepository.save(any(Candidature.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        CandidatureRequest request = new CandidatureRequest(List.of(10L));
+
+        CandidatureResponse response = candidatureService.submitCandidature(
+                "etudiant@test.com", request);
+
+        assertEquals(Boolean.TRUE, response.finalized());
+        assertNotNull(response.confirmedAt());
+    }
+
+    @Test
+    @DisplayName("Should refuse to cancel a finalized candidature")
+    void testCancelCandidature_Finalized_ThrowsException() {
+        stubInstance(FormationType.INITIALE);
+
+        when(studentProfileRepository.findByEmail("etudiant@test.com"))
+                .thenReturn(Optional.of(completeProfile));
+
+        Candidature candidature = new Candidature();
+        candidature.setStudentProfile(completeProfile);
+        candidature.setAcademicYear("2025-2026");
+        candidature.setFormationType(FormationType.INITIALE);
+        candidature.setFinalized(true);
+
+        when(candidatureRepository.findByStudentProfileIdAndAcademicYearAndFormationType(
+                1L, "2025-2026", FormationType.INITIALE))
+                .thenReturn(Optional.of(candidature));
+
+        IllegalStateException ex = assertThrows(
+                IllegalStateException.class,
+                () -> candidatureService.cancelMyCandidature("etudiant@test.com")
+        );
+        assertTrue(ex.getMessage().contains("déjà été confirmée"));
+        verify(candidatureRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("Should generate a non-empty PDF receipt for an existing candidature")
+    void testGetMyReceipt_GeneratesPdf() {
+        stubInstance(FormationType.INITIALE);
+
+        when(studentProfileRepository.findByEmail("etudiant@test.com"))
+                .thenReturn(Optional.of(completeProfile));
+
+        Candidature candidature = new Candidature();
+        org.springframework.test.util.ReflectionTestUtils.setField(candidature, "id", 42L);
+        candidature.setStudentProfile(completeProfile);
+        candidature.setAcademicYear("2025-2026");
+        candidature.setFormationType(FormationType.INITIALE);
+        candidature.setFinalized(true);
+        candidature.setConfirmedAt(LocalDateTime.of(2025, 9, 1, 10, 30));
+
+        FormationCandidature formation = new FormationCandidature();
+        formation.setFormationType(FormationType.INITIALE);
+        formation.setStatus(CandidatureStatus.SUBMITTED);
+
+        CandidatureChoix choix = new CandidatureChoix();
+        choix.setFiliere(filiereInitialeOne);
+        choix.setOrdre(1);
+        formation.addChoix(choix);
+
+        candidature.addFormation(formation);
+
+        when(candidatureRepository.findByStudentProfileIdAndAcademicYearAndFormationType(
+                1L, "2025-2026", FormationType.INITIALE))
+                .thenReturn(Optional.of(candidature));
+
+        byte[] pdf = candidatureService.getMyReceipt("etudiant@test.com");
+
+        assertNotNull(pdf);
+        assertTrue(pdf.length > 0);
+        // Every PDF document starts with the %PDF signature
+        assertEquals('%', pdf[0]);
+        assertEquals('P', pdf[1]);
+        assertEquals('D', pdf[2]);
+        assertEquals('F', pdf[3]);
+    }
+
+    @Test
+    @DisplayName("Admin listing should include every formation type")
+    void testGetAllCandidatures_ReturnsAllFormationTypes() {
+        stubInstance(FormationType.INITIALE);
+
+        Candidature initiale = new Candidature();
+        initiale.setAcademicYear("2025-2026");
+        initiale.setFormationType(FormationType.INITIALE);
+
+        Candidature amenage = new Candidature();
+        amenage.setAcademicYear("2025-2026");
+        amenage.setFormationType(FormationType.TEMPS_AMENAGE);
+
+        when(candidatureRepository.findAllByOrderByCreatedAtDesc())
+                .thenReturn(List.of(initiale, amenage));
+
+        var candidatures = candidatureService.getAllCandidatures();
+
+        assertEquals(2, candidatures.size());
+        verify(candidatureRepository).findAllByOrderByCreatedAtDesc();
+    }
+
+    @Test
+    @DisplayName("Admin should update a formation status from another instance")
+    void testUpdateFormationStatus_CrossInstance_Allowed() {
+        stubInstance(FormationType.INITIALE);
+
+        FormationCandidature formation = new FormationCandidature();
+        org.springframework.test.util.ReflectionTestUtils.setField(formation, "id", 7L);
+        formation.setFormationType(FormationType.TEMPS_AMENAGE);
+        formation.setStatus(CandidatureStatus.SUBMITTED);
+
+        when(formationCandidatureRepository.findById(7L)).thenReturn(Optional.of(formation));
+        when(formationCandidatureRepository.save(formation)).thenReturn(formation);
+
+        var response = candidatureService.updateFormationStatus(7L, CandidatureStatus.ACCEPTED);
+
+        assertEquals(CandidatureStatus.ACCEPTED, response.status());
+        assertEquals(FormationType.TEMPS_AMENAGE, response.formationType());
     }
 }

@@ -52,12 +52,19 @@
             <h2>Votre Dossier de Candidature — {{ label }}</h2>
             <p class="submitted-date">
               Soumis le {{ existingCandidature.createdAt | date:'dd/MM/yyyy à HH:mm' }}
+              <span *ngIf="existingCandidature.confirmedAt">
+                · Confirmé le {{ existingCandidature.confirmedAt | date:'dd/MM/yyyy à HH:mm' }}
+              </span>
             </p>
           </div>
           <div class="candidate-info" *ngIf="profile">
             <strong>{{ profile.firstName }} {{ profile.lastName }}</strong>
             <span>{{ profile.email }} · Diplôme : {{ profile.diplomaType }}</span>
           </div>
+        </div>
+
+        <div class="confirmation-banner" *ngIf="isFinalized()">
+          ✅ Candidature confirmée — vos choix sont définitifs et verrouillés.
         </div>
 
         <div class="formations-list">
@@ -94,20 +101,16 @@
 
         <!-- CANDIDATURE ACTIONS -->
         <div class="summary-actions">
-          <p class="actions-hint" *ngIf="canCancelCandidature()">
-            ℹ️ Vous pouvez retirer ou modifier votre candidature tant qu'elle est au statut « Soumise ».
-          </p>
-          <p class="actions-hint locked" *ngIf="!canCancelCandidature()">
-            🔒 Votre candidature est en cours de traitement et ne peut plus être modifiée.
+          <p class="actions-hint locked">
+            🔒 Vos choix sont définitifs et ne peuvent plus être modifiés ni annulés.
           </p>
 
           <button
-            *ngIf="canCancelCandidature()"
             type="button"
-            class="btn danger-btn"
-            [disabled]="cancelling"
-            (click)="cancelCandidature()">
-            {{ cancelling ? 'Annulation en cours...' : 'Annuler / Modifier ma candidature' }}
+            class="btn receipt-btn"
+            [disabled]="downloading"
+            (click)="downloadReceipt()">
+            {{ downloading ? 'Téléchargement...' : 'Télécharger mon récépissé' }}
           </button>
         </div>
 
@@ -206,13 +209,14 @@
           <div class="recap-info" *ngIf="profile">
             <span>Candidat : <strong>{{ profile.firstName }} {{ profile.lastName }}</strong></span>
             <span>Document joint : <strong>{{ profile.documentName }}</strong></span>
+            <span class="form-lock-hint">⚠️ Après confirmation, vos choix seront définitifs.</span>
           </div>
 
           <button
             type="submit"
             class="btn submit-btn"
             [disabled]="submitting">
-            {{ submitting ? 'Soumission en cours...' : 'Soumettre ma candidature' }}
+            {{ submitting ? 'Confirmation en cours...' : 'Confirmer ces choix' }}
           </button>
         </div>
 
@@ -221,4 +225,62 @@
     </ng-container>
 
   </div>
+
+  <!-- CONFIRMATION MODAL (Angular, replaces the browser default alert) -->
+  <div
+    *ngIf="showConfirmDialog"
+    class="modal-overlay"
+    (click)="cancelConfirm()">
+
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title"
+      (click)="$event.stopPropagation()">
+
+      <div class="modal-icon">⚠️</div>
+
+      <h2 id="confirm-title">Confirmer vos choix de filières ?</h2>
+
+      <p class="modal-warning">
+        Une fois confirmés, vos choix deviendront <strong>définitifs</strong>&nbsp;:
+        ils ne pourront plus être modifiés ni annulés.
+      </p>
+
+      <div class="modal-recap">
+        <h4>Vos choix par ordre de préférence :</h4>
+        <ol class="modal-choices">
+          <li *ngFor="let filiere of getSelectedFilieres(); let idx = index">
+            <span class="modal-rank">Choix {{ idx + 1 }}</span>
+            <span class="modal-filiere">{{ filiere.name }}</span>
+          </li>
+        </ol>
+      </div>
+
+      <p class="modal-final-note">
+        Voulez-vous vraiment confirmer votre candidature&nbsp;?
+      </p>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="btn secondary-btn"
+          [disabled]="submitting"
+          (click)="cancelConfirm()">
+          Annuler
+        </button>
+
+        <button
+          type="button"
+          class="btn confirm-btn"
+          [disabled]="submitting"
+          (click)="confirmSubmit()">
+          {{ submitting ? 'Confirmation en cours...' : 'Oui, confirmer mes choix' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+
 </div>

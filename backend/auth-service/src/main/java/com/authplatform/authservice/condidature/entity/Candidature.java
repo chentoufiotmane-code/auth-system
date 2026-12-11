@@ -40,6 +40,19 @@ public class Candidature {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    /**
+     * Whether the candidate has confirmed the choices.
+     *
+     * <p>Nullable on purpose: rows created before this column existed have a
+     * {@code null} value. They are treated as confirmed (their choices can no
+     * longer be edited) so the receipt stays available for them.</p>
+     */
+    @Column(name = "finalized")
+    private Boolean finalized = false;
+
+    @Column(name = "confirmed_at")
+    private LocalDateTime confirmedAt;
+
     @OneToMany(
             mappedBy = "candidature",
             cascade = CascadeType.ALL,
@@ -92,6 +105,22 @@ public class Candidature {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public Boolean getFinalized() {
+        return finalized;
+    }
+
+    public void setFinalized(Boolean finalized) {
+        this.finalized = finalized;
+    }
+
+    public LocalDateTime getConfirmedAt() {
+        return confirmedAt;
+    }
+
+    public void setConfirmedAt(LocalDateTime confirmedAt) {
+        this.confirmedAt = confirmedAt;
     }
 
     public List<FormationCandidature> getFormations() {

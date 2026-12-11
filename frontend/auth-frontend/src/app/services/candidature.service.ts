@@ -31,6 +31,12 @@ export class CandidatureService {
     return this.http.delete<void>(`${this.baseUrl}/api/candidatures/me`);
   }
 
+  downloadReceipt(): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/api/candidatures/me/receipt`, {
+      responseType: 'blob'
+    });
+  }
+
   // Filières are already scoped to this instance's formation type by the backend.
   getActiveFilieres(): Observable<Filiere[]> {
     return this.http.get<Filiere[]>(`${this.baseUrl}/api/filieres`);

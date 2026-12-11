@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -155,7 +156,11 @@ public class CandidatureService {
 
         candidature.addFormation(formation);
 
-        // 6. Save the complete candidature
+        // 6. Confirming the choices: they become final and locked
+        candidature.setFinalized(true);
+        candidature.setConfirmedAt(LocalDateTime.now());
+
+        // 7. Save the complete candidature
         Candidature saved = candidatureRepository.save(candidature);
 
         return toResponse(saved);
@@ -168,30 +173,18 @@ public class CandidatureService {
 
     // GET STUDENT CANDIDATURE
     public CandidatureResponse getMyCandidature(String keycloakId, String email) {
+        return toResponse(findMyCandidature(keycloakId, email));
+    }
 
-        FormationType formationType = instanceConfig.formationType();
+    // GET STUDENT CANDIDATURE RECEIPT (PDF)
+    public byte[] getMyReceipt(String studentIdentifier) {
+        return getMyReceipt(studentIdentifier, studentIdentifier);
+    }
 
-        StudentProfile student = findStudentOpt(keycloakId, email)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Aucune candidature trouvée"
-                        ));
-
-        Candidature candidature = candidatureRepository
-                .findByStudentProfileIdAndAcademicYearAndFormationType(
-                        student.getId(),
-                        instanceConfig.academicYear(),
-                        formationType
-                )
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Aucune candidature trouvée en " + instanceConfig.label()
-                                        + " pour l'année universitaire " + instanceConfig.academicYear()
-                        ));
-
-        return toResponse(candidature);
+    // GET STUDENT CANDIDATURE RECEIPT (PDF)
+    public byte[] getMyReceipt(String keycloakId, String email) {
+        Candidature candidature = findMyCandidature(keycloakId, email);
+        return CandidatureReceiptPdfGenerator.generate(candidature, instanceConfig);
     }
 
     // CANCEL MY CANDIDATURE (Overload)
@@ -204,24 +197,14 @@ public class CandidatureService {
     @Transactional
     public void cancelMyCandidature(String keycloakId, String email) {
 
-        StudentProfile student = findStudentOpt(keycloakId, email)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Aucune candidature trouvée"
-                        ));
+        Candidature candidature = findMyCandidature(keycloakId, email);
 
-        Candidature candidature = candidatureRepository
-                .findByStudentProfileIdAndAcademicYearAndFormationType(
-                        student.getId(),
-                        instanceConfig.academicYear(),
-                        instanceConfig.formationType()
-                )
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Aucune candidature trouvée"
-                        ));
+        // A confirmed candidature is locked and can no longer be cancelled
+        if (Boolean.TRUE.equals(candidature.getFinalized())) {
+            throw new IllegalStateException(
+                    "Votre candidature a déjà été confirmée et ne peut plus être modifiée."
+            );
+        }
 
         // Check if any formation is already processed or under review
         boolean inReviewOrProcessed = candidature.getFormations().stream()
@@ -236,10 +219,10 @@ public class CandidatureService {
         candidatureRepository.delete(candidature);
     }
 
-    // ADMIN: GET ALL CANDIDATURES FOR THIS INSTANCE
+    // ADMIN: GET ALL CANDIDATURES (EVERY FORMATION TYPE, SHARED DATABASE)
     public List<AdminCandidatureResponse> getAllCandidatures() {
         return candidatureRepository
-                .findAllByFormationTypeOrderByCreatedAtDesc(instanceConfig.formationType())
+                .findAllByOrderByCreatedAtDesc()
                 .stream()
                 .map(this::toAdminResponse)
                 .toList();
@@ -258,13 +241,8 @@ public class CandidatureService {
                                 "Candidature de formation introuvable : " + formationId
                         ));
 
-        if (formation.getFormationType() != instanceConfig.formationType()) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Candidature de formation introuvable : " + formationId
-            );
-        }
-
+        // Admins manage every formation type, whichever instance they are
+        // connected to (both instances share the same database).
         formation.setStatus(newStatus);
         FormationCandidature updated = formationCandidatureRepository.save(formation);
 
@@ -307,6 +285,32 @@ public class CandidatureService {
         }
 
         return Optional.empty();
+    }
+
+    // FIND THE CANDIDATURE OF THE CURRENT STUDENT FOR THIS INSTANCE AND YEAR
+    private Candidature findMyCandidature(String keycloakId, String email) {
+
+        FormationType formationType = instanceConfig.formationType();
+
+        StudentProfile student = findStudentOpt(keycloakId, email)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Aucune candidature trouvée"
+                        ));
+
+        return candidatureRepository
+                .findByStudentProfileIdAndAcademicYearAndFormationType(
+                        student.getId(),
+                        instanceConfig.academicYear(),
+                        formationType
+                )
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Aucune candidature trouvée en " + instanceConfig.label()
+                                        + " pour l'année universitaire " + instanceConfig.academicYear()
+                        ));
     }
 
     // VALIDATE STUDENT PROFILE
@@ -354,6 +358,8 @@ public class CandidatureService {
                 candidature.getId(),
                 candidature.getAcademicYear(),
                 candidature.getCreatedAt(),
+                candidature.getFinalized(),
+                candidature.getConfirmedAt(),
                 formations
         );
     }
