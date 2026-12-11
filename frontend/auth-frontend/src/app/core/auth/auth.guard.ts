@@ -16,5 +16,10 @@ export const authGuard: CanActivateFn = (_route, state) => {
     return router.parseUrl('/admin');
   }
 
+  // Professors only manage the candidatures of their filières.
+  if (auth.hasRole('PROFESSEUR')) {
+    return router.parseUrl('/professeur');
+  }
+
   return true;
 };

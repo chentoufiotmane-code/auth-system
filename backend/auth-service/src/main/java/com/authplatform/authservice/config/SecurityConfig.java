@@ -10,12 +10,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -37,6 +40,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/super-admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/professeur/**").hasRole("PROFESSEUR")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        // Student-only endpoints: staff accounts must not access
+                        // the student profile or candidature APIs.
+                        .requestMatchers(
+                                "/api/student/**",
+                                "/api/candidatures",
+                                "/api/candidatures/**")
+                        .access(studentEndpointsAuthorization())
                         .requestMatchers(HttpMethod.POST, "/api/filieres/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/filieres/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/filieres/**").hasRole("ADMIN")
@@ -51,6 +61,29 @@ public class SecurityConfig {
                 );
 
         return http.build();
+    }
+
+    /**
+     * Allows every authenticated user except staff accounts (professors and
+     * admins) on student-only endpoints. Students have no dedicated realm role
+     * today, so the rule is expressed as an exclusion rather than a role check.
+     */
+    private AuthorizationManager<RequestAuthorizationContext> studentEndpointsAuthorization() {
+        return (authentication, context) -> {
+            Collection<? extends GrantedAuthority> authorities =
+                    authentication.get().getAuthorities();
+
+            boolean anonymous = authorities.stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .anyMatch("ROLE_ANONYMOUS"::equals);
+
+            boolean staff = authorities.stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .anyMatch(authority -> authority.equals("ROLE_PROFESSEUR")
+                            || authority.equals("ROLE_ADMIN"));
+
+            return new AuthorizationDecision(!anonymous && !staff);
+        };
     }
 
     @Bean

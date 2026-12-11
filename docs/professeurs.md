@@ -101,6 +101,11 @@ changer à sa première connexion (`UPDATE_PASSWORD`).
   - le dossier PDF de l'étudiant n'est accessible que si l'étudiant a une
     candidature dans le périmètre du professeur.
 
+Un professeur **n'a pas accès aux pages ni aux API étudiant** : `/dashboard`,
+`/profile` et `/candidature` le redirigent vers `/professeur`, et les endpoints
+`/api/student/**` et `/api/candidatures/**` renvoient `403`. Les comptes
+`ADMIN` sont également exclus de ces endpoints.
+
 ### 2.3 Étudiant
 
 L'écran candidature affiche désormais le statut de **chaque filière choisie**

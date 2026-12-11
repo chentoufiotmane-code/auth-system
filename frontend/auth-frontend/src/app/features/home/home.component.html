@@ -10,15 +10,28 @@
   </p>
 
   <div class="actions">
-    <a routerLink="/candidature" class="primary">
-      Déposer ma candidature
-    </a>
-    <a routerLink="/dashboard" class="secondary">
-      Tableau de bord
-    </a>
-    <a routerLink="/profile" class="secondary">
-      Mon profil
-    </a>
+    @if (auth.hasRole('PROFESSEUR')) {
+      <a routerLink="/professeur" class="primary">
+        Consulter les candidatures de mes filières
+      </a>
+    } @else if (auth.hasRole('ADMIN')) {
+      <a routerLink="/admin" class="primary">
+        Panneau d'administration
+      </a>
+      <a routerLink="/super-admin/professeurs" class="secondary">
+        Comptes professeurs
+      </a>
+    } @else {
+      <a routerLink="/candidature" class="primary">
+        Déposer ma candidature
+      </a>
+      <a routerLink="/dashboard" class="secondary">
+        Tableau de bord
+      </a>
+      <a routerLink="/profile" class="secondary">
+        Mon profil
+      </a>
+    }
   </div>
 
   <p class="hint">
