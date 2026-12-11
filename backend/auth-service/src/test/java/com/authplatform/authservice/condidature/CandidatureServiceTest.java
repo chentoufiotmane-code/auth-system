@@ -26,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -337,6 +338,65 @@ class CandidatureServiceTest {
 
         assertEquals(2, candidatures.size());
         verify(candidatureRepository).findAllByOrderByCreatedAtDesc();
+    }
+
+    @Test
+    @DisplayName("Professor listing must hide choices outside the assigned filières")
+    void testGetCandidaturesForFiliereIds_FiltersForeignChoices() {
+        stubInstance(FormationType.INITIALE);
+
+        Candidature candidature = new Candidature();
+        candidature.setStudentProfile(completeProfile);
+        candidature.setAcademicYear("2025-2026");
+        candidature.setFormationType(FormationType.INITIALE);
+
+        FormationCandidature initiale = new FormationCandidature();
+        initiale.setFormationType(FormationType.INITIALE);
+        // Global status reflects a decision taken by another professor.
+        initiale.setStatus(CandidatureStatus.ACCEPTED);
+
+        CandidatureChoix foreignChoice = new CandidatureChoix();
+        foreignChoice.setFiliere(filiereInitialeTwo);
+        foreignChoice.setOrdre(1);
+        foreignChoice.setStatus(CandidatureStatus.ACCEPTED);
+
+        CandidatureChoix ownedChoice = new CandidatureChoix();
+        ownedChoice.setFiliere(filiereInitialeOne);
+        ownedChoice.setOrdre(2);
+        ownedChoice.setStatus(CandidatureStatus.SUBMITTED);
+
+        initiale.addChoix(foreignChoice);
+        initiale.addChoix(ownedChoice);
+        candidature.addFormation(initiale);
+
+        // A second formation with no choice in the professor's filières.
+        FormationCandidature amenage = new FormationCandidature();
+        amenage.setFormationType(FormationType.TEMPS_AMENAGE);
+        CandidatureChoix amenageChoice = new CandidatureChoix();
+        amenageChoice.setFiliere(filiereAmenage);
+        amenageChoice.setOrdre(1);
+        amenage.addChoix(amenageChoice);
+        candidature.addFormation(amenage);
+
+        when(candidatureRepository.findAllByFiliereIds(Set.of(filiereInitialeOne.getId())))
+                .thenReturn(List.of(candidature));
+
+        var result = candidatureService.getCandidaturesForFiliereIds(
+                Set.of(filiereInitialeOne.getId()));
+
+        assertEquals(1, result.size());
+        // The Temps Aménagé formation is dropped entirely.
+        assertEquals(1, result.get(0).formations().size());
+
+        var visibleFormation = result.get(0).formations().get(0);
+        assertEquals(1, visibleFormation.choix().size());
+        assertEquals(filiereInitialeOne.getId(),
+                visibleFormation.choix().get(0).filiereId());
+        assertEquals(1, visibleFormation.filieres().size());
+
+        // Status is derived from what the professor can see, not from the
+        // foreign choice accepted by another professor.
+        assertEquals(CandidatureStatus.SUBMITTED, visibleFormation.status());
     }
 
     @Test

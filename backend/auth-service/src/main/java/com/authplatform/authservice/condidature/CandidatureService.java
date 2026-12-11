@@ -230,7 +230,9 @@ public class CandidatureService {
                 .toList();
     }
 
-    // PROFESSOR: CANDIDATURES INVOLVING THE GIVEN FILIERES
+    // PROFESSOR: CANDIDATURES INVOLVING THE GIVEN FILIERES.
+    // Only the choices belonging to those filières are exposed: the professor
+    // must never see the student's other choices.
     public List<AdminCandidatureResponse> getCandidaturesForFiliereIds(
             Collection<Long> filiereIds) {
 
@@ -238,10 +240,12 @@ public class CandidatureService {
             return List.of();
         }
 
+        Set<Long> scope = Set.copyOf(filiereIds);
+
         return candidatureRepository
                 .findAllByFiliereIds(filiereIds)
                 .stream()
-                .map(this::toAdminResponse)
+                .map(candidature -> toAdminResponse(candidature, scope))
                 .toList();
     }
 
@@ -389,13 +393,34 @@ public class CandidatureService {
     }
 
     private FormationCandidatureResponse toFormationResponse(FormationCandidature formation) {
+        return toFormationResponse(formation, null);
+    }
+
+    /**
+     * Builds a formation response.
+     *
+     * <p>When {@code filiereScope} is provided, only choices in that scope are
+     * included and formations without any visible choice are dropped (the
+     * caller must filter nulls). The formation status is then derived from the
+     * visible choices only so the professor's view is self-consistent.</p>
+     */
+    private FormationCandidatureResponse toFormationResponse(
+            FormationCandidature formation,
+            Set<Long> filiereScope) {
+
         List<CandidatureChoix> orderedChoix = formation.getChoix()
                 .stream()
+                .filter(choix -> filiereScope == null
+                        || filiereScope.contains(choix.getFiliere().getId()))
                 .sorted(Comparator.comparing(
                         CandidatureChoix::getOrdre,
                         Comparator.nullsLast(Comparator.naturalOrder())
                 ))
                 .toList();
+
+        if (filiereScope != null && orderedChoix.isEmpty()) {
+            return null;
+        }
 
         List<FiliereResponse> filieres = orderedChoix.stream()
                 .map(choix -> {
@@ -413,10 +438,14 @@ public class CandidatureService {
                 .map(this::toChoiceResponse)
                 .toList();
 
+        CandidatureStatus status = filiereScope == null
+                ? formation.getStatus()
+                : deriveStatus(orderedChoix);
+
         return new FormationCandidatureResponse(
                 formation.getId(),
                 formation.getFormationType(),
-                formation.getStatus(),
+                status,
                 filieres,
                 choix
         );
@@ -466,12 +495,20 @@ public class CandidatureService {
     }
 
     private AdminCandidatureResponse toAdminResponse(Candidature candidature) {
+        return toAdminResponse(candidature, null);
+    }
+
+    private AdminCandidatureResponse toAdminResponse(
+            Candidature candidature,
+            Set<Long> filiereScope) {
+
         StudentProfile s = candidature.getStudentProfile();
 
         List<FormationCandidatureResponse> formations =
                 candidature.getFormations()
                         .stream()
-                        .map(this::toFormationResponse)
+                        .map(formation -> toFormationResponse(formation, filiereScope))
+                        .filter(Objects::nonNull)
                         .toList();
 
         return new AdminCandidatureResponse(

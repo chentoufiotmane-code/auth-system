@@ -94,9 +94,10 @@ changer à sa première connexion (`UPDATE_PASSWORD`).
 
 - **Mes candidatures** (`/professeur`) :
   - ne liste que les candidatures contenant au moins un vœu dans ses filières ;
-  - chaque vœu affiche son propre statut ;
-  - les boutons Accepter / Refuser / En examen / En attente ne sont actifs que
-    sur ses filières, les autres vœux sont en lecture seule ;
+  - **seuls les vœux de ses filières sont renvoyés** : les autres choix de
+    l'étudiant ne sont ni affichés ni transmis par l'API ;
+  - chaque vœu affiche son propre statut, et les boutons Accepter / Refuser /
+    En examen / En attente sont disponibles sur chacun de ces vœux ;
   - le dossier PDF de l'étudiant n'est accessible que si l'étudiant a une
     candidature dans le périmètre du professeur.
 
