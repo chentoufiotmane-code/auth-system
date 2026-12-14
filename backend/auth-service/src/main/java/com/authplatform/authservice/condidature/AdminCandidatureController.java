@@ -1,6 +1,7 @@
 package com.authplatform.authservice.condidature;
 
 import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
+import com.authplatform.authservice.condidature.dto.FiliereCandidatureStats;
 import com.authplatform.authservice.condidature.dto.FormationCandidatureResponse;
 import com.authplatform.authservice.condidature.dto.StatusUpdateRequest;
 import com.authplatform.authservice.student.StudentProfile;
@@ -27,6 +28,12 @@ public class AdminCandidatureController {
     @GetMapping
     public List<AdminCandidatureResponse> getAllCandidatures() {
         return candidatureService.getAllCandidatures();
+    }
+
+    // CANDIDATE COUNTS PER FILIERE (GLOBAL, ALL FORMATION TYPES)
+    @GetMapping("/stats/filieres")
+    public List<FiliereCandidatureStats> getFiliereStats() {
+        return candidatureService.getFiliereCandidatureStats();
     }
 
     // UPDATE FORMATION STATUS

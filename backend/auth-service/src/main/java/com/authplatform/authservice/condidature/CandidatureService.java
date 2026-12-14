@@ -4,6 +4,7 @@ import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
 import com.authplatform.authservice.condidature.dto.CandidatureChoixResponse;
 import com.authplatform.authservice.condidature.dto.CandidatureRequest;
 import com.authplatform.authservice.condidature.dto.CandidatureResponse;
+import com.authplatform.authservice.condidature.dto.FiliereCandidatureStats;
 import com.authplatform.authservice.condidature.dto.FormationCandidatureResponse;
 import com.authplatform.authservice.condidature.entity.Candidature;
 import com.authplatform.authservice.condidature.entity.CandidatureChoix;
@@ -219,6 +220,55 @@ public class CandidatureService {
         }
 
         candidatureRepository.delete(candidature);
+    }
+
+    // ADMIN: CANDIDATE COUNTS PER FILIERE (ALL INSTANCES, INCLUDING EMPTY ONES)
+    public List<FiliereCandidatureStats> getFiliereCandidatureStats() {
+        Map<Long, Set<Long>> studentIdsByFiliere = new HashMap<>();
+        Map<Long, long[]> countsByFiliere = new HashMap<>();
+
+        for (Candidature candidature : candidatureRepository.findAllByOrderByCreatedAtDesc()) {
+            Long studentId = candidature.getStudentProfile().getId();
+
+            for (FormationCandidature formation : candidature.getFormations()) {
+                for (CandidatureChoix choix : formation.getChoix()) {
+                    Long filiereId = choix.getFiliere().getId();
+
+                    studentIdsByFiliere
+                            .computeIfAbsent(filiereId, ignored -> new HashSet<>())
+                            .add(studentId);
+
+                    long[] counts = countsByFiliere.computeIfAbsent(
+                            filiereId, ignored -> new long[3]);
+
+                    switch (choix.effectiveStatus()) {
+                        case UNDER_REVIEW -> counts[0]++;
+                        case ACCEPTED -> counts[1]++;
+                        case REJECTED -> counts[2]++;
+                    }
+                }
+            }
+        }
+
+        return filiereRepository.findAllByOrderByFormationTypeAscNameAsc()
+                .stream()
+                .map(filiere -> {
+                    long[] counts = countsByFiliere.getOrDefault(filiere.getId(), new long[3]);
+                    Set<Long> studentIds = studentIdsByFiliere.getOrDefault(
+                            filiere.getId(), Set.of());
+
+                    return new FiliereCandidatureStats(
+                            filiere.getId(),
+                            filiere.getName(),
+                            filiere.getFormationType(),
+                            filiere.isActive(),
+                            studentIds.size(),
+                            counts[0],
+                            counts[1],
+                            counts[2]
+                    );
+                })
+                .toList();
     }
 
     // ADMIN: GET ALL CANDIDATURES (EVERY FORMATION TYPE, SHARED DATABASE)

@@ -46,6 +46,21 @@ export interface CandidatureResponse {
   formations: FormationCandidatureResponse[];
 }
 
+/**
+ * Number of distinct candidates per filière, with a decision breakdown.
+ * Includes filières with no candidature yet.
+ */
+export interface FiliereCandidatureStats {
+  filiereId: number;
+  filiereName: string;
+  formationType: FormationType;
+  active: boolean;
+  totalCandidates: number;
+  underReview: number;
+  accepted: number;
+  rejected: number;
+}
+
 export interface AdminCandidature {
   id: number;
   studentProfileId: number;

@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { AdminCandidature, CandidatureStatus, FormationCandidatureResponse, FormationType } from '../../models/candidature';
+import { AdminCandidature, CandidatureStatus, FiliereCandidatureStats, FormationCandidatureResponse, FormationType } from '../../models/candidature';
 import { CandidatureService } from '../../services/candidature.service';
 import { InstanceConfigService } from '../../services/instance-config.service';
 
@@ -56,6 +56,7 @@ export class AdminComponent implements OnInit {
   ] as const;
 
   candidatures: AdminCandidature[] = [];
+  filiereStats: FiliereCandidatureStats[] = [];
 
   // Filters
   searchTerm = '';
@@ -84,6 +85,17 @@ export class AdminComponent implements OnInit {
       error: (err: HttpErrorResponse) => {
         this.errorMessage = 'Impossible de charger les candidatures. Assurez-vous d\'avoir le rôle ADMIN.';
         this.loading = false;
+      }
+    });
+
+    // Filière statistics are independent from the candidature list: a failure
+    // here must not prevent the admin from reviewing applications.
+    this.candidatureService.getFiliereStats().subscribe({
+      next: (stats) => {
+        this.filiereStats = stats;
+      },
+      error: () => {
+        this.filiereStats = [];
       }
     });
   }
@@ -125,6 +137,15 @@ export class AdminComponent implements OnInit {
 
   get countRejected(): number {
     return this.candidatures.filter(c => c.formations.some(f => f.status === 'REJECTED')).length;
+  }
+
+  // Largest per-filière count, used to scale the comparison bars.
+  get maxFiliereCandidates(): number {
+    return Math.max(1, ...this.filiereStats.map(s => s.totalCandidates));
+  }
+
+  get totalFiliereCandidates(): number {
+    return this.filiereStats.reduce((sum, s) => sum + s.totalCandidates, 0);
   }
 
   isDecided(status: CandidatureStatus): boolean {

@@ -8,6 +8,7 @@ import {
   CandidatureResponse,
   CandidatureStatus,
   Filiere,
+  FiliereCandidatureStats,
   FormationCandidatureResponse,
 } from '../models/candidature';
 
@@ -45,6 +46,12 @@ export class CandidatureService {
   // ADMIN ENDPOINTS
   getAllCandidatures(): Observable<AdminCandidature[]> {
     return this.http.get<AdminCandidature[]>(`${this.baseUrl}/api/admin/candidatures`);
+  }
+
+  getFiliereStats(): Observable<FiliereCandidatureStats[]> {
+    return this.http.get<FiliereCandidatureStats[]>(
+      `${this.baseUrl}/api/admin/candidatures/stats/filieres`
+    );
   }
 
   updateFormationStatus(

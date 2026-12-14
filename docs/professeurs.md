@@ -86,6 +86,9 @@ L'URL Admin API utilisée par le backend est interne au réseau Docker
   - activer / désactiver son compte (la connexion Keycloak est bloquée).
 - **Admin** (`/admin`) : vue globale de toutes les candidatures, quel que soit
   le type de formation. Le statut global applique la décision à tous les vœux.
+  Un panneau « Candidats par filière » affiche le nombre de candidats distincts
+  par filière (y compris les filières sans candidature) et la répartition par
+  statut (en examen / admis / refusés).
 
 Le mot de passe temporaire est affiché une seule fois : le professeur doit le
 changer à sa première connexion (`UPDATE_PASSWORD`).
@@ -141,6 +144,10 @@ POST   /api/super-admin/professeurs
 PUT    /api/super-admin/professeurs/{id}
 PUT    /api/super-admin/professeurs/{id}/statut
 GET    /api/super-admin/filieres
+GET    /api/admin/candidatures
+GET    /api/admin/candidatures/stats/filieres
+PATCH  /api/admin/candidatures/{formationId}/status
+GET    /api/admin/candidatures/document/{studentId}
 ```
 
 Professeur (`PROFESSEUR`) :

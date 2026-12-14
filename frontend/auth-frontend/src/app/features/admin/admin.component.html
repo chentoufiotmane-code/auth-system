@@ -37,6 +37,54 @@
       {{ successMessage }}
     </div>
 
+    <!-- CANDIDATE COUNTS PER FILIERE -->
+    <div class="stats-panel">
+      <div class="stats-header">
+        <div>
+          <h2>📊 Candidats par filière</h2>
+          <p>Vue globale des candidatures, toutes formations confondues.</p>
+        </div>
+        <div class="stats-summary">
+          <span><strong>{{ filiereStats.length }}</strong> filières</span>
+          <span><strong>{{ totalFiliereCandidates }}</strong> vœux au total</span>
+        </div>
+      </div>
+
+      <div *ngIf="loading" class="stats-loading">Chargement des statistiques...</div>
+
+      <div *ngIf="!loading && filiereStats.length === 0" class="stats-empty">
+        Aucune filière disponible.
+      </div>
+
+      <div *ngIf="!loading && filiereStats.length > 0" class="stats-grid">
+        <div *ngFor="let stat of filiereStats" class="filiere-stat-card" [class.inactive]="!stat.active">
+          <div class="stat-card-top">
+            <strong class="stat-card-name">{{ stat.filiereName }}</strong>
+            <span class="formation-pill stat-type" [class.amenage]="stat.formationType === 'TEMPS_AMENAGE'">
+              {{ stat.formationType === 'INITIALE' ? 'Initiale' : 'Aménagé' }}
+            </span>
+          </div>
+
+          <div class="stat-card-count">
+            <span class="stat-card-num">{{ stat.totalCandidates }}</span>
+            <span>{{ stat.totalCandidates > 1 ? 'candidats' : 'candidat' }}</span>
+            <span *ngIf="!stat.active" class="stat-inactive-tag">inactive</span>
+          </div>
+
+          <div class="stat-progress">
+            <div class="stat-progress-fill"
+                 [style.width.%]="stat.totalCandidates * 100 / maxFiliereCandidates"></div>
+          </div>
+
+          <div class="stat-card-breakdown">
+            <span class="stat-chip stat-review">🕒 {{ stat.underReview }} en examen</span>
+            <span class="stat-chip stat-accepted">✅ {{ stat.accepted }} admis</span>
+            <span class="stat-chip stat-rejected">❌ {{ stat.rejected }} refusés</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- FILTERS TOOLBAR -->
     <div class="filters-toolbar">
       <div class="search-box">

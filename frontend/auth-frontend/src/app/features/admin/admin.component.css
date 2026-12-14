@@ -698,3 +698,164 @@
   padding: 40px;
   text-align: center;
 }
+
+/* CANDIDATE COUNTS PER FILIERE */
+.stats-panel {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px 20px 20px;
+  margin-bottom: 26px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.stats-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.stats-header h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  color: #0f172a;
+}
+
+.stats-header p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.stats-summary {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 12px;
+}
+
+.stats-summary strong {
+  color: #4f46e5;
+  font-size: 14px;
+}
+
+.stats-loading,
+.stats-empty {
+  font-size: 13px;
+  color: #64748b;
+  padding: 12px 0;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.filiere-stat-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #fcfdff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filiere-stat-card.inactive {
+  opacity: 0.6;
+}
+
+.stat-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-card-name {
+  font-size: 13px;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.stat-type {
+  font-size: 10px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+.stat-card-count {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.stat-card-num {
+  font-size: 22px;
+  font-weight: 800;
+  color: #4f46e5;
+  line-height: 1;
+}
+
+.stat-inactive-tag {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  color: #92400e;
+  background: #fef3c7;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.stat-progress {
+  height: 5px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.stat-progress-fill {
+  height: 100%;
+  min-width: 2px;
+  background: linear-gradient(90deg, #6366f1, #818cf8);
+  border-radius: 4px;
+}
+
+.stat-card-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.stat-chip {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.stat-review {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.stat-accepted {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.stat-rejected {
+  background: #fee2e2;
+  color: #b91c1c;
+}

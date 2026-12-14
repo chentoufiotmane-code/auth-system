@@ -418,4 +418,69 @@ class CandidatureServiceTest {
         assertEquals(CandidatureStatus.ACCEPTED, response.status());
         assertEquals(FormationType.TEMPS_AMENAGE, response.formationType());
     }
+
+    @Test
+    @DisplayName("Admin stats count distinct candidates per filiere with a status breakdown")
+    void testFiliereCandidatureStats() {
+        StudentProfile secondStudent = new StudentProfile();
+        org.springframework.test.util.ReflectionTestUtils.setField(secondStudent, "id", 2L);
+
+        Candidature first = new Candidature();
+        first.setStudentProfile(completeProfile);
+        FormationCandidature firstFormation = new FormationCandidature();
+        firstFormation.setFormationType(FormationType.INITIALE);
+
+        CandidatureChoix acceptedChoice = new CandidatureChoix();
+        acceptedChoice.setFiliere(filiereInitialeOne);
+        acceptedChoice.setStatus(CandidatureStatus.ACCEPTED);
+        firstFormation.addChoix(acceptedChoice);
+
+        CandidatureChoix underReviewChoice = new CandidatureChoix();
+        underReviewChoice.setFiliere(filiereInitialeTwo);
+        underReviewChoice.setStatus(CandidatureStatus.UNDER_REVIEW);
+        firstFormation.addChoix(underReviewChoice);
+        first.addFormation(firstFormation);
+
+        Candidature second = new Candidature();
+        second.setStudentProfile(secondStudent);
+        FormationCandidature secondFormation = new FormationCandidature();
+        secondFormation.setFormationType(FormationType.INITIALE);
+
+        CandidatureChoix rejectedChoice = new CandidatureChoix();
+        rejectedChoice.setFiliere(filiereInitialeOne);
+        rejectedChoice.setStatus(CandidatureStatus.REJECTED);
+        secondFormation.addChoix(rejectedChoice);
+        second.addFormation(secondFormation);
+
+        Filiere emptyFiliere = new Filiere(
+                "Génie Civil", "Description", FormationType.INITIALE);
+        emptyFiliere.setId(40L);
+        emptyFiliere.setActive(true);
+
+        when(candidatureRepository.findAllByOrderByCreatedAtDesc())
+                .thenReturn(List.of(first, second));
+        when(filiereRepository.findAllByOrderByFormationTypeAscNameAsc())
+                .thenReturn(List.of(
+                        filiereInitialeOne, filiereInitialeTwo,
+                        filiereAmenage, emptyFiliere));
+
+        var stats = candidatureService.getFiliereCandidatureStats();
+
+        assertEquals(4, stats.size());
+
+        var genieLogiciel = stats.get(0);
+        assertEquals(filiereInitialeOne.getId(), genieLogiciel.filiereId());
+        assertEquals(2, genieLogiciel.totalCandidates());
+        assertEquals(1, genieLogiciel.accepted());
+        assertEquals(1, genieLogiciel.rejected());
+        assertEquals(0, genieLogiciel.underReview());
+
+        var ia = stats.get(1);
+        assertEquals(1, ia.totalCandidates());
+        assertEquals(1, ia.underReview());
+
+        assertEquals(0, stats.get(2).totalCandidates());
+        assertEquals("Génie Civil", stats.get(3).filiereName());
+        assertEquals(0, stats.get(3).totalCandidates());
+    }
 }
