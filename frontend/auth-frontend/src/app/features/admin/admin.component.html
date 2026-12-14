@@ -94,6 +94,7 @@
             <h3>{{ candidature.firstName }} {{ candidature.lastName }}</h3>
             <span class="candidate-email">{{ candidature.email }}</span>
             <span *ngIf="candidature.phone" class="candidate-phone">📞 {{ candidature.phone }}</span>
+            <span *ngIf="candidature.cinOrPassport" class="candidate-phone">🪪 {{ candidature.cinOrPassport }}</span>
           </div>
 
           <div class="candidate-meta">
@@ -156,56 +157,67 @@
 
               <!-- ORDERED CHOICES -->
               <div class="filiere-choices-list">
-                <div *ngFor="let choix of formation.choix" class="filiere-choice-row">
-                  <span class="choice-tag">Choix {{ choix.ordre }}</span>
-                  <span class="filiere-name">{{ choix.filiereName }}</span>
-                  <span class="status-badge choice-status" [ngClass]="getStatusBadgeClass(choix.status)">
-                    {{ getStatusLabel(choix.status) }}
-                  </span>
+                <div *ngFor="let choix of formation.choix" class="filiere-choice-item">
+                  <div class="filiere-choice-row">
+                    <span class="choice-tag">Choix {{ choix.ordre }}</span>
+                    <span class="filiere-name">{{ choix.filiereName }}</span>
+                    <span class="status-badge choice-status" [ngClass]="getStatusBadgeClass(choix.status)">
+                      {{ getStatusLabel(choix.status) }}
+                    </span>
+                  </div>
+                  <div *ngIf="choix.rejectionReason" class="choice-reason">
+                    <span class="choice-reason-label">Motif du refus :</span>
+                    {{ choix.rejectionReason }}
+                  </div>
                 </div>
               </div>
 
               <!-- STATUS ACTIONS -->
               <div class="status-actions-bar">
-                <span class="action-label">Modifier le statut :</span>
+                <ng-container *ngIf="!isDecided(formation.status) || editingFormationId === formation.id; else editMode">
+                  <span class="action-label">Décider de cette candidature :</span>
 
-                <div class="action-buttons">
-                  <button
-                    type="button"
-                    class="status-btn btn-review"
-                    [class.active]="formation.status === 'UNDER_REVIEW'"
-                    [disabled]="updatingId === formation.id"
-                    (click)="updateStatus(formation.id, 'UNDER_REVIEW')">
-                    En examen
-                  </button>
+                  <div class="action-buttons">
+                    <button
+                      type="button"
+                      class="status-btn btn-accept"
+                      [disabled]="updatingId === formation.id"
+                      (click)="acceptFormation(formation)">
+                      Accepter
+                    </button>
 
-                  <button
-                    type="button"
-                    class="status-btn btn-accept"
-                    [class.active]="formation.status === 'ACCEPTED'"
-                    [disabled]="updatingId === formation.id"
-                    (click)="updateStatus(formation.id, 'ACCEPTED')">
-                    Retenu (Admis)
-                  </button>
+                    <button
+                      type="button"
+                      class="status-btn btn-reject"
+                      [disabled]="updatingId === formation.id"
+                      (click)="openRejectDialog(formation)">
+                      Refuser
+                    </button>
 
-                  <button
-                    type="button"
-                    class="status-btn btn-reject"
-                    [class.active]="formation.status === 'REJECTED'"
-                    [disabled]="updatingId === formation.id"
-                    (click)="updateStatus(formation.id, 'REJECTED')">
-                    Non retenu
-                  </button>
+                    <button
+                      *ngIf="editingFormationId === formation.id"
+                      type="button"
+                      class="status-btn btn-reset"
+                      [disabled]="updatingId === formation.id"
+                      (click)="cancelEdit()">
+                      Annuler
+                    </button>
+                  </div>
+                </ng-container>
 
-                  <button
-                    type="button"
-                    class="status-btn btn-reset"
-                    [class.active]="formation.status === 'SUBMITTED'"
-                    [disabled]="updatingId === formation.id"
-                    (click)="updateStatus(formation.id, 'SUBMITTED')">
-                    En attente
-                  </button>
-                </div>
+                <ng-template #editMode>
+                  <span class="action-label">Décision enregistrée :</span>
+
+                  <div class="action-buttons">
+                    <button
+                      type="button"
+                      class="status-btn btn-edit"
+                      [disabled]="updatingId === formation.id"
+                      (click)="startEdit(formation)">
+                      Modifier
+                    </button>
+                  </div>
+                </ng-template>
               </div>
 
             </div>
@@ -236,6 +248,59 @@
       </iframe>
       <div *ngIf="!previewPdfUrl" class="loading-pdf">
         Chargement du document PDF...
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REJECT MODAL -->
+<div *ngIf="rejectDialogOpen && rejectTargetFormation" class="modal-backdrop" (click)="cancelReject()">
+  <div class="modal-content reject-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Refuser la candidature — {{ getFormationLabel(rejectTargetFormation.formationType) }}</h3>
+      <button type="button" class="close-btn" (click)="cancelReject()" [disabled]="rejectSubmitting">&times;</button>
+    </div>
+
+    <div class="reject-body">
+      <p class="reject-intro">
+        Le motif choisi s'appliquera à tous les vœux de cette formation et sera visible par l'étudiant.
+      </p>
+
+      <div class="reason-options">
+        <label
+          *ngFor="let reason of rejectReasons"
+          class="reason-option"
+          [class.selected]="rejectReasonOption === reason.value">
+          <input
+            type="radio"
+            name="adminRejectReason"
+            [value]="reason.value"
+            [(ngModel)]="rejectReasonOption" />
+          <span class="reason-text">
+            <span class="reason-label">{{ reason.label }}</span>
+            <span class="reason-hint">{{ reason.hint }}</span>
+          </span>
+        </label>
+      </div>
+
+      <label class="detail-field">
+        <span>{{ rejectReasonOption === 'AUTRE' ? 'Précisez le motif (obligatoire)' : 'Précision (facultative)' }}</span>
+        <textarea
+          rows="3"
+          maxlength="300"
+          [(ngModel)]="rejectReasonDetail"
+          placeholder="Ex. : relevé de notes manquant, moyenne inférieure à 12/20, licence non requise pour cette filière..."></textarea>
+      </label>
+
+      <div *ngIf="rejectError" class="reject-error" role="alert">{{ rejectError }}</div>
+
+      <div class="reject-actions">
+        <button type="button" class="btn-cancel" (click)="cancelReject()" [disabled]="rejectSubmitting">
+          Annuler
+        </button>
+        <button type="button" class="btn-confirm-reject" (click)="confirmReject()" [disabled]="rejectSubmitting">
+          {{ rejectSubmitting ? 'Enregistrement...' : 'Confirmer le refus' }}
+        </button>
       </div>
     </div>
   </div>

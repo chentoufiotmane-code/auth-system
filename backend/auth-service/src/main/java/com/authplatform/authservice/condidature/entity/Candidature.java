@@ -3,6 +3,7 @@ package com.authplatform.authservice.condidature.entity;
 
 import com.authplatform.authservice.student.StudentProfile;
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -30,11 +31,8 @@ public class Candidature {
     private String academicYear;
 
     @Enumerated(EnumType.STRING)
-    @Column(
-            name = "formation_type",
-            nullable = false,
-            columnDefinition = "varchar(20) default 'INITIALE'"
-    )
+    @Column(name = "formation_type", nullable = false, length = 20)
+    @ColumnDefault("'INITIALE'")
     private FormationType formationType;
 
     @Column(nullable = false, updatable = false)

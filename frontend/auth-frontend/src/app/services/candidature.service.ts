@@ -49,11 +49,12 @@ export class CandidatureService {
 
   updateFormationStatus(
     formationId: number,
-    status: CandidatureStatus
+    status: CandidatureStatus,
+    rejectionReason: string | null = null
   ): Observable<FormationCandidatureResponse> {
     return this.http.patch<FormationCandidatureResponse>(
       `${this.baseUrl}/api/admin/candidatures/${formationId}/status`,
-      { status }
+      { status, rejectionReason }
     );
   }
 

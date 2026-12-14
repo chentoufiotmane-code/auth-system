@@ -14,6 +14,7 @@ public record AdminCandidatureResponse(
         String lastName,
         String email,
         String phone,
+        String cinOrPassport,
         DiplomaType diplomaType,
         String diplomaName,
         String institution,

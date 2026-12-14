@@ -16,6 +16,7 @@ public record CandidatureChoixResponse(
         FormationType formationType,
         Integer ordre,
         CandidatureStatus status,
+        String rejectionReason,
         LocalDateTime decidedAt
 ) {
 }

@@ -24,6 +24,10 @@ public record StudentProfileRequest(
         @Size(max = 30)
         String phone,
 
+        @NotBlank
+        @Size(max = 50)
+        String cinOrPassport,
+
         @Past
         LocalDate dateOfBirth,
 

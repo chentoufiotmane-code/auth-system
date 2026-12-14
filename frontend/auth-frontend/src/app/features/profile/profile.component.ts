@@ -38,6 +38,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     'lastName',
     'email',
     'phone',
+    'cinOrPassport',
     'dateOfBirth',
     'address'
   ] as const;
@@ -69,6 +70,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
       Validators.maxLength(150)
     ]],
     phone: ['', Validators.maxLength(30)],
+    cinOrPassport: ['', [Validators.required, Validators.maxLength(50)]],
     dateOfBirth: [''],
     address: ['', Validators.maxLength(300)],
 
@@ -94,6 +96,11 @@ export class ProfileComponent implements OnInit, OnDestroy {
   saving = false;
   uploading = false;
   profileExists = false;
+
+  profileFinalized = false;
+  confirmedAt: string | null = null;
+  showFinalizeDialog = false;
+  finalizing = false;
 
   documentExists = false;
   documentName: string | null = null;
@@ -126,6 +133,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.profileService.getMyProfile().subscribe({
       next: profile => {
         this.profileExists = true;
+        this.profileFinalized = profile.finalized === true;
+        this.confirmedAt = profile.confirmedAt ?? null;
         this.documentExists = !!profile.documentName;
         this.documentName = profile.documentName ?? null;
 
@@ -136,6 +145,11 @@ export class ProfileComponent implements OnInit, OnDestroy {
           firstYearGrade: profile.firstYearGrade ?? null,
           secondYearGrade: profile.secondYearGrade ?? null
         });
+
+        if (this.profileFinalized) {
+          this.profileForm.disable();
+          this.currentStep = 4;
+        }
 
         this.loading = false;
 
@@ -227,6 +241,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.successMessage = '';
     this.errorMessage = '';
 
+    if (this.profileFinalized) {
+      this.errorMessage =
+        'Votre profil a déjà été confirmé et ne peut plus être modifié.';
+      return;
+    }
+
     if (this.profileForm.invalid) {
       this.profileForm.markAllAsTouched();
       this.errorMessage = 'Please check the highlighted fields before saving.';
@@ -235,22 +255,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
     this.saving = true;
 
-    const value = this.profileForm.getRawValue();
-
-    const profile: StudentProfile = {
-      firstName: value.firstName!.trim(),
-      lastName: value.lastName!.trim(),
-      email: value.email!.trim(),
-      phone: value.phone?.trim() ?? '',
-      dateOfBirth: value.dateOfBirth || null,
-      address: value.address?.trim() ?? '',
-      diplomaType: value.diplomaType as StudentProfile['diplomaType'],
-      diplomaName: value.diplomaName?.trim() ?? '',
-      institution: value.institution?.trim() ?? '',
-      graduationYear: value.graduationYear,
-      firstYearGrade: value.firstYearGrade,
-      secondYearGrade: value.secondYearGrade
-    };
+    const profile = this.buildProfile();
 
     const request = this.profileExists
       ? this.profileService.updateProfile(profile)
@@ -264,28 +269,135 @@ export class ProfileComponent implements OnInit, OnDestroy {
         onSuccess?.();
       },
       error: (error: HttpErrorResponse) => {
-        if (error.status === 409) {
-          this.errorMessage =
-            'A profile already exists. Reload the page and try again.';
-        } else if (error.status === 400) {
-          this.errorMessage =
-            'Some information is invalid. Please check the form.';
-        } else if (error.status === 401 || error.status === 403) {
-          this.errorMessage =
-            'Your session is not authorized. Please log in again.';
-        } else {
-          this.errorMessage = 'Unable to save your profile.';
-        }
-
+        this.errorMessage = this.saveErrorMessage(error);
         this.saving = false;
       }
     });
   }
 
+  private buildProfile(): StudentProfile {
+    const value = this.profileForm.getRawValue();
+
+    return {
+      firstName: value.firstName!.trim(),
+      lastName: value.lastName!.trim(),
+      email: value.email!.trim(),
+      phone: value.phone?.trim() ?? '',
+      cinOrPassport: value.cinOrPassport!.trim(),
+      dateOfBirth: value.dateOfBirth || null,
+      address: value.address?.trim() ?? '',
+      diplomaType: value.diplomaType as StudentProfile['diplomaType'],
+      diplomaName: value.diplomaName?.trim() ?? '',
+      institution: value.institution?.trim() ?? '',
+      graduationYear: value.graduationYear,
+      firstYearGrade: value.firstYearGrade,
+      secondYearGrade: value.secondYearGrade
+    };
+  }
+
+  private saveErrorMessage(error: HttpErrorResponse): string {
+    if (error.status === 409) {
+      return this.profileExists
+        ? 'Votre profil a déjà été confirmé et ne peut plus être modifié.'
+        : 'A profile already exists. Reload the page and try again.';
+    }
+
+    if (error.status === 400) {
+      return 'Some information is invalid. Please check the form.';
+    }
+
+    if (error.status === 401 || error.status === 403) {
+      return 'Your session is not authorized. Please log in again.';
+    }
+
+    return 'Unable to save your profile.';
+  }
+
   confirmAndGoToCandidature(): void {
-    this.saveProfile(() => {
-      this.router.navigate(['/candidature']);
+    this.successMessage = '';
+    this.errorMessage = '';
+
+    if (this.profileFinalized) {
+      this.goToCandidature();
+      return;
+    }
+
+    if (this.profileForm.invalid) {
+      this.profileForm.markAllAsTouched();
+      this.errorMessage =
+        'Please check the highlighted fields before finalizing your profile.';
+      return;
+    }
+
+    if (!this.documentExists) {
+      this.errorMessage =
+        'Please upload your supporting PDF before finalizing your profile.';
+      return;
+    }
+
+    this.showFinalizeDialog = true;
+  }
+
+  cancelFinalize(): void {
+    if (!this.finalizing) {
+      this.showFinalizeDialog = false;
+    }
+  }
+
+  finalizeProfile(): void {
+    if (this.finalizing || this.saving) {
+      return;
+    }
+
+    const profile = this.buildProfile();
+
+    this.finalizing = true;
+    this.errorMessage = '';
+
+    const save$ = this.profileExists
+      ? this.profileService.updateProfile(profile)
+      : this.profileService.createProfile(profile);
+
+    save$.subscribe({
+      next: () => {
+        this.profileExists = true;
+
+        this.profileService.confirmProfile().subscribe({
+          next: saved => {
+            this.finalizing = false;
+            this.showFinalizeDialog = false;
+            this.applyFinalizedState(saved);
+            this.successMessage =
+              'Votre profil a été confirmé et verrouillé.';
+            this.router.navigate(['/candidature']);
+          },
+          error: (error: HttpErrorResponse) => {
+            this.finalizing = false;
+            this.showFinalizeDialog = false;
+            this.errorMessage = error.status === 400
+              ? 'Votre profil est incomplet. Complétez tous les champs requis avant de le confirmer.'
+              : error.status === 409
+                ? 'Votre profil a déjà été confirmé.'
+                : 'Impossible de confirmer votre profil. Veuillez réessayer.';
+          }
+        });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.finalizing = false;
+        this.showFinalizeDialog = false;
+        this.errorMessage = this.saveErrorMessage(error);
+      }
     });
+  }
+
+  goToCandidature(): void {
+    this.router.navigate(['/candidature']);
+  }
+
+  private applyFinalizedState(profile: StudentProfile): void {
+    this.profileFinalized = true;
+    this.confirmedAt = profile.confirmedAt ?? new Date().toISOString();
+    this.profileForm.disable();
   }
 
   onDocumentSelected(event: Event): void {
@@ -323,6 +435,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   uploadDocument(): void {
     this.documentMessage = '';
+
+    if (this.profileFinalized) {
+      this.documentMessage =
+        'Votre profil a déjà été confirmé et ne peut plus être modifié.';
+      return;
+    }
 
     if (!this.profileExists) {
       this.documentMessage = 'Save your student profile before uploading a document.';

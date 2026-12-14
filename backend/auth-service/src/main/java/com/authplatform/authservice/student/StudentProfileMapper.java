@@ -16,6 +16,7 @@ public class StudentProfileMapper {
         profile.setLastName(request.lastName());
         profile.setEmail(request.email());
         profile.setPhone(request.phone());
+        profile.setCinOrPassport(request.cinOrPassport());
         profile.setDateOfBirth(request.dateOfBirth());
         profile.setAddress(request.address());
 
@@ -35,6 +36,7 @@ public class StudentProfileMapper {
                 profile.getLastName(),
                 profile.getEmail(),
                 profile.getPhone(),
+                profile.getCinOrPassport(),
                 profile.getDateOfBirth(),
                 profile.getAddress(),
                 profile.getDiplomaType(),
@@ -45,6 +47,8 @@ public class StudentProfileMapper {
                 profile.getSecondYearGrade(),
                 profile.getDocumentName(),
                 profile.getDocumentData(),
+                profile.getFinalized(),
+                profile.getConfirmedAt(),
                 profile.getCreatedAt(),
                 profile.getUpdatedAt()
         );

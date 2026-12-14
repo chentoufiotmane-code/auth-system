@@ -12,6 +12,7 @@ public record StudentProfileResponse(
         String lastName,
         String email,
         String phone,
+        String cinOrPassport,
         LocalDate dateOfBirth,
         String address,
         DiplomaType diplomaType,
@@ -22,6 +23,8 @@ public record StudentProfileResponse(
         BigDecimal secondYearGrade,
         String documentName,
         byte[] documentData,
+        Boolean finalized,
+        LocalDateTime confirmedAt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {}

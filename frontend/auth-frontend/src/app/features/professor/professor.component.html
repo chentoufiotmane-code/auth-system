@@ -110,6 +110,9 @@
                 @if (candidature.phone) {
                   <span class="candidate-phone">📞 {{ candidature.phone }}</span>
                 }
+                @if (candidature.cinOrPassport) {
+                  <span class="candidate-phone">🪪 {{ candidature.cinOrPassport }}</span>
+                }
               </div>
 
               <div class="candidate-meta">
@@ -195,39 +198,47 @@
                       </div>
 
                       @if (isMine(choix)) {
+                        @if (choix.rejectionReason) {
+                          <div class="rejection-reason">
+                            <span class="rejection-label">Motif du refus :</span>
+                            {{ choix.rejectionReason }}
+                          </div>
+                        }
+
                         <div class="choice-actions">
-                          <button
-                            type="button"
-                            class="status-btn btn-review"
-                            [class.active]="choix.status === 'UNDER_REVIEW'"
-                            [disabled]="updatingChoixId === choix.id"
-                            (click)="updateChoiceStatus(formation, choix, 'UNDER_REVIEW')">
-                            En examen
-                          </button>
-                          <button
-                            type="button"
-                            class="status-btn btn-accept"
-                            [class.active]="choix.status === 'ACCEPTED'"
-                            [disabled]="updatingChoixId === choix.id"
-                            (click)="updateChoiceStatus(formation, choix, 'ACCEPTED')">
-                            Retenu (Admis)
-                          </button>
-                          <button
-                            type="button"
-                            class="status-btn btn-reject"
-                            [class.active]="choix.status === 'REJECTED'"
-                            [disabled]="updatingChoixId === choix.id"
-                            (click)="updateChoiceStatus(formation, choix, 'REJECTED')">
-                            Non retenu
-                          </button>
-                          <button
-                            type="button"
-                            class="status-btn btn-reset"
-                            [class.active]="choix.status === 'SUBMITTED'"
-                            [disabled]="updatingChoixId === choix.id"
-                            (click)="updateChoiceStatus(formation, choix, 'SUBMITTED')">
-                            En attente
-                          </button>
+                          @if (!isDecided(choix.status) || editingChoixId === choix.id) {
+                            <button
+                              type="button"
+                              class="status-btn btn-accept"
+                              [disabled]="updatingChoixId === choix.id"
+                              (click)="acceptChoice(formation, choix)">
+                              Accepter
+                            </button>
+                            <button
+                              type="button"
+                              class="status-btn btn-reject"
+                              [disabled]="updatingChoixId === choix.id"
+                              (click)="openRejectDialog(formation, choix)">
+                              Refuser
+                            </button>
+                            @if (editingChoixId === choix.id) {
+                              <button
+                                type="button"
+                                class="status-btn btn-reset"
+                                [disabled]="updatingChoixId === choix.id"
+                                (click)="cancelEdit()">
+                                Annuler
+                              </button>
+                            }
+                          } @else {
+                            <button
+                              type="button"
+                              class="status-btn btn-edit"
+                              [disabled]="updatingChoixId === choix.id"
+                              (click)="startEdit(choix)">
+                              Modifier
+                            </button>
+                          }
                         </div>
                       }
                     </div>
@@ -263,6 +274,62 @@
         } @else {
           <div class="loading-pdf">Chargement du document PDF...</div>
         }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- REJECT MODAL -->
+@if (rejectDialogOpen && rejectTargetChoix) {
+  <div class="modal-backdrop" (click)="cancelReject()">
+    <div class="modal-content reject-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Refuser la candidature — {{ rejectTargetChoix.filiereName }}</h3>
+        <button type="button" class="close-btn" (click)="cancelReject()" [disabled]="rejectSubmitting">&times;</button>
+      </div>
+
+      <div class="reject-body">
+        <p class="reject-intro">
+          Indiquez le motif du refus. Il sera visible par l'étudiant dans sa candidature.
+        </p>
+
+        <div class="reason-options">
+          @for (reason of rejectReasons; track reason.value) {
+            <label class="reason-option" [class.selected]="rejectReasonOption === reason.value">
+              <input
+                type="radio"
+                name="rejectReason"
+                [value]="reason.value"
+                [(ngModel)]="rejectReasonOption" />
+              <span class="reason-text">
+                <span class="reason-label">{{ reason.label }}</span>
+                <span class="reason-hint">{{ reason.hint }}</span>
+              </span>
+            </label>
+          }
+        </div>
+
+        <label class="detail-field">
+          <span>{{ rejectReasonOption === 'AUTRE' ? 'Précisez le motif (obligatoire)' : 'Précision (facultative)' }}</span>
+          <textarea
+            rows="3"
+            maxlength="300"
+            [(ngModel)]="rejectReasonDetail"
+            placeholder="Ex. : relevé de notes manquant, moyenne inférieure à 12/20, licence non requise pour cette filière..."></textarea>
+        </label>
+
+        @if (rejectError) {
+          <div class="reject-error" role="alert">{{ rejectError }}</div>
+        }
+
+        <div class="reject-actions">
+          <button type="button" class="btn-cancel" (click)="cancelReject()" [disabled]="rejectSubmitting">
+            Annuler
+          </button>
+          <button type="button" class="btn-confirm-reject" (click)="confirmReject()" [disabled]="rejectSubmitting">
+            {{ rejectSubmitting ? 'Enregistrement...' : 'Confirmer le refus' }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

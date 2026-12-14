@@ -60,7 +60,7 @@ export class CandidatureComponent implements OnInit {
       next: (profile) => {
         this.profile = profile;
 
-        if (!profile.firstName || !profile.lastName || !profile.email || !profile.diplomaType) {
+        if (!profile.firstName || !profile.lastName || !profile.email || !profile.cinOrPassport || !profile.diplomaType) {
           this.profileIncomplete = true;
           this.profileIncompleteReason = 'Veuillez renseigner toutes vos informations personnelles et votre diplôme.';
           this.loading = false;

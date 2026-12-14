@@ -78,11 +78,12 @@ export class ProfessorService {
 
   updateChoiceStatus(
     choixId: number,
-    status: CandidatureStatus
+    status: CandidatureStatus,
+    rejectionReason: string | null = null
   ): Observable<CandidatureChoixResponse> {
     return this.http.patch<CandidatureChoixResponse>(
       `${this.baseUrl}/api/professeur/candidatures/choix/${choixId}/statut`,
-      { status }
+      { status, rejectionReason }
     );
   }
 

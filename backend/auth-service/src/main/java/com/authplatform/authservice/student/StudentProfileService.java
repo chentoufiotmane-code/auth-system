@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import static org.springframework.http.HttpStatus.CONFLICT;
 
 @Service
@@ -52,6 +53,7 @@ public class StudentProfileService {
 
         StudentProfile profile = new StudentProfile();
         profile.setKeycloakId(keycloakId);
+        profile.setFinalized(false);
 
         mapper.updateEntity(profile, request);
 
@@ -69,11 +71,79 @@ public class StudentProfileService {
                         () -> new StudentProfileNotFoundException(keycloakId)
                 );
 
+        if (Boolean.TRUE.equals(profile.getFinalized())) {
+            throw new ResponseStatusException(
+                    CONFLICT,
+                    "Votre profil a déjà été confirmé et ne peut plus être modifié."
+            );
+        }
+
         mapper.updateEntity(profile, request);
 
         StudentProfile saved = repository.save(profile);
 
         return mapper.toResponse(saved);
+    }
+
+    public StudentProfileResponse confirmMyProfile(String keycloakId) {
+        StudentProfile profile = repository.findByKeycloakId(keycloakId)
+                .orElseThrow(
+                        () -> new StudentProfileNotFoundException(keycloakId)
+                );
+
+        if (Boolean.TRUE.equals(profile.getFinalized())) {
+            return mapper.toResponse(profile);
+        }
+
+        validateProfileForFinalization(profile);
+
+        profile.setFinalized(true);
+        profile.setConfirmedAt(LocalDateTime.now());
+
+        StudentProfile saved = repository.save(profile);
+
+        return mapper.toResponse(saved);
+    }
+
+    private void validateProfileForFinalization(StudentProfile profile) {
+        if (isBlank(profile.getFirstName()) || isBlank(profile.getLastName())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Veuillez compléter votre profil : nom et prénom sont obligatoires."
+            );
+        }
+
+        if (isBlank(profile.getEmail())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Veuillez compléter votre profil : adresse email manquante."
+            );
+        }
+
+        if (isBlank(profile.getCinOrPassport())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Veuillez compléter votre profil : numéro CIN ou passeport obligatoire."
+            );
+        }
+
+        if (profile.getDiplomaType() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Veuillez compléter vos informations académiques : type de diplôme obligatoire."
+            );
+        }
+
+        if (profile.getDocumentData() == null || profile.getDocumentData().length == 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Veuillez téléverser votre dossier justificatif (fichier PDF) avant de confirmer votre profil."
+            );
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     public void uploadDocument(String keycloakId, MultipartFile file) {
@@ -115,6 +185,13 @@ public class StudentProfileService {
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND, "Student profile not found."
                     ));
+
+            if (Boolean.TRUE.equals(profile.getFinalized())) {
+                throw new ResponseStatusException(
+                        CONFLICT,
+                        "Votre profil a déjà été confirmé et ne peut plus être modifié."
+                );
+            }
 
             profile.setDocumentName(
                     java.nio.file.Paths.get(filename).getFileName().toString()

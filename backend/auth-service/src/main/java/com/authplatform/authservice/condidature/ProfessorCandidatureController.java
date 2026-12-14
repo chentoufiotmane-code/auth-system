@@ -47,7 +47,8 @@ public class ProfessorCandidatureController {
         return professorCandidatureService.updateChoiceStatus(
                 jwt.getSubject(),
                 choixId,
-                request.status()
+                request.status(),
+                request.rejectionReason()
         );
     }
 

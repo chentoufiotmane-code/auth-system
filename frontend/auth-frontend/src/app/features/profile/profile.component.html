@@ -15,6 +15,30 @@
 
     <ng-container *ngIf="!loading">
 
+      <!-- PROFILE ALREADY CONFIRMED / LOCKED -->
+      <section *ngIf="profileFinalized" class="locked-panel">
+        <div class="locked-icon">🔒</div>
+        <h2>Votre profil est confirmé</h2>
+
+        <p>
+          Votre profil a été confirmé<ng-container *ngIf="confirmedAt">
+            le {{ confirmedAt | date: 'dd/MM/yyyy à HH:mm' }}</ng-container>.
+          Il ne peut plus être modifié.
+        </p>
+
+        <p class="locked-hint">
+          Vous pouvez maintenant déposer votre candidature en choisissant vos filières.
+        </p>
+
+        <div class="locked-actions">
+          <button type="button" (click)="goToCandidature()">
+            Aller à ma candidature →
+          </button>
+        </div>
+      </section>
+
+      <ng-container *ngIf="!profileFinalized">
+
       <!-- STEP PROGRESS -->
       <nav class="wizard-progress" aria-label="Profile steps">
         <div
@@ -117,6 +141,22 @@
                 type="tel"
                 formControlName="phone"
                 placeholder="+212 6XX XX XX XX">
+            </div>
+
+            <div class="form-field">
+              <label for="cinOrPassport">CIN / Passport number *</label>
+              <input
+                id="cinOrPassport"
+                type="text"
+                formControlName="cinOrPassport"
+                placeholder="e.g. AB123456 or passport number">
+
+              <small
+                class="field-error"
+                *ngIf="profileForm.controls.cinOrPassport.touched &&
+                       profileForm.controls.cinOrPassport.invalid">
+                CIN or passport number is required (maximum 50 characters).
+              </small>
             </div>
 
             <div class="form-field">
@@ -441,6 +481,11 @@
             </div>
 
             <div>
+              <span>CIN / Passport</span>
+              <strong>{{ profileForm.controls.cinOrPassport.value || '—' }}</strong>
+            </div>
+
+            <div>
               <span>Date of birth</span>
               <strong>{{ profileForm.controls.dateOfBirth.value || '—' }}</strong>
             </div>
@@ -548,21 +593,73 @@
             <button
               type="button"
               class="secondary-button"
-              [disabled]="saving || !documentExists"
+              [disabled]="saving || finalizing || !documentExists"
               (click)="saveProfile()">
-              {{ saving ? 'Saving...' : 'Confirm and save profile' }}
+              {{ saving ? 'Saving...' : 'Enregistrer le profil' }}
             </button>
 
             <button
               type="button"
-              [disabled]="saving || !documentExists"
+              [disabled]="saving || finalizing || !documentExists"
               (click)="confirmAndGoToCandidature()">
-              {{ saving ? 'Saving...' : 'Confirm and go to candidature →' }}
+              Finaliser mon profil et continuer →
             </button>
           </div>
 
         </div>
+
+        <p class="finalize-note">
+          ⚠️ Une fois confirmé, votre profil ne pourra plus être modifié.
+        </p>
       </section>
+
+      </ng-container>
+
+      <!-- FINALIZE CONFIRMATION MODAL -->
+      <div
+        *ngIf="showFinalizeDialog"
+        class="modal-overlay"
+        (click)="cancelFinalize()">
+
+        <div
+          class="modal-card"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="finalize-title"
+          (click)="$event.stopPropagation()">
+
+          <div class="modal-icon">🔒</div>
+
+          <h2 id="finalize-title">Confirmer votre profil ?</h2>
+
+          <p class="modal-warning">
+            Une fois confirmé, votre profil deviendra <strong>définitif</strong>&nbsp;:
+            il ne pourra plus être modifié.
+          </p>
+
+          <p class="modal-final-note">
+            Voulez-vous confirmer votre profil et passer à votre candidature&nbsp;?
+          </p>
+
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="secondary-button"
+              [disabled]="finalizing"
+              (click)="cancelFinalize()">
+              Annuler
+            </button>
+
+            <button
+              type="button"
+              [disabled]="finalizing"
+              (click)="finalizeProfile()">
+              {{ finalizing ? 'Confirmation...' : 'Oui, confirmer et continuer' }}
+            </button>
+          </div>
+
+        </div>
+      </div>
 
     </ng-container>
   </div>

@@ -2,6 +2,7 @@ package com.authplatform.authservice.filiere;
 
 import com.authplatform.authservice.condidature.entity.FormationType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(
@@ -24,11 +25,8 @@ public class Filiere {
     private String description;
 
     @Enumerated(EnumType.STRING)
-    @Column(
-            name = "formation_type",
-            nullable = false,
-            columnDefinition = "varchar(20) default 'INITIALE'"
-    )
+    @Column(name = "formation_type", nullable = false, length = 20)
+    @ColumnDefault("'INITIALE'")
     private FormationType formationType;
 
     @Column(nullable = false)

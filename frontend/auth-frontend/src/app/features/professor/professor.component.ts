@@ -26,8 +26,40 @@ export class ProfessorComponent implements OnInit {
 
   loading = true;
   updatingChoixId: number | null = null;
+  editingChoixId: number | null = null;
   errorMessage = '';
   successMessage = '';
+
+  rejectDialogOpen = false;
+  rejectTargetFormation: FormationCandidatureResponse | null = null;
+  rejectTargetChoix: CandidatureChoixResponse | null = null;
+  rejectReasonOption = '';
+  rejectReasonDetail = '';
+  rejectSubmitting = false;
+  rejectError = '';
+
+  readonly rejectReasons = [
+    {
+      value: 'DOSSIER_INCOMPLET',
+      label: 'Dossier incomplet',
+      hint: 'Pièces justificatives manquantes ou illisibles.',
+    },
+    {
+      value: 'NOTE_INSUFFISANTE',
+      label: 'Note inférieure au seuil requis',
+      hint: 'Les moyennes ne permettent pas d’intégrer la formation.',
+    },
+    {
+      value: 'DIPLOME_NON_CONCERNE',
+      label: 'Diplôme non demandé',
+      hint: 'Le diplôme obtenu ne correspond pas à la formation visée.',
+    },
+    {
+      value: 'AUTRE',
+      label: 'Autre motif',
+      hint: 'Précisez le motif du refus ci-dessous.',
+    },
+  ] as const;
 
   myFilieres: ProfessorFiliere[] = [];
   private myFiliereIds = new Set<number>();
@@ -159,31 +191,128 @@ export class ProfessorComponent implements OnInit {
     return this.myFiliereIds.has(choix.filiereId);
   }
 
+  isDecided(status: CandidatureStatus): boolean {
+    return status === 'ACCEPTED' || status === 'REJECTED';
+  }
+
+  startEdit(choix: CandidatureChoixResponse): void {
+    this.editingChoixId = choix.id;
+    this.errorMessage = '';
+    this.successMessage = '';
+  }
+
+  cancelEdit(): void {
+    this.editingChoixId = null;
+  }
+
+  acceptChoice(
+    formation: FormationCandidatureResponse,
+    choix: CandidatureChoixResponse
+  ): void {
+    this.updateChoiceStatus(formation, choix, 'ACCEPTED', null, (ok) => {
+      if (ok) {
+        this.editingChoixId = null;
+      }
+    });
+  }
+
+  openRejectDialog(
+    formation: FormationCandidatureResponse,
+    choix: CandidatureChoixResponse
+  ): void {
+    this.rejectTargetFormation = formation;
+    this.rejectTargetChoix = choix;
+    this.rejectReasonOption = '';
+    this.rejectReasonDetail = '';
+    this.rejectError = '';
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.rejectDialogOpen = true;
+  }
+
+  cancelReject(): void {
+    if (!this.rejectSubmitting) {
+      this.rejectDialogOpen = false;
+      this.rejectError = '';
+    }
+  }
+
+  confirmReject(): void {
+    const formation = this.rejectTargetFormation;
+    const choix = this.rejectTargetChoix;
+
+    if (!formation || !choix) {
+      return;
+    }
+
+    if (!this.rejectReasonOption) {
+      this.rejectError = 'Veuillez sélectionner un motif de refus.';
+      return;
+    }
+
+    const detail = this.rejectReasonDetail.trim();
+
+    if (this.rejectReasonOption === 'AUTRE' && !detail) {
+      this.rejectError = 'Veuillez préciser le motif du refus.';
+      return;
+    }
+
+    const selected = this.rejectReasons.find(
+      (reason) => reason.value === this.rejectReasonOption
+    );
+
+    const reason = this.rejectReasonOption === 'AUTRE'
+      ? detail
+      : `${selected?.label ?? 'Refus'}${detail ? ` : ${detail}` : ''}`;
+
+    this.rejectSubmitting = true;
+    this.rejectError = '';
+
+    this.updateChoiceStatus(formation, choix, 'REJECTED', reason, (ok) => {
+      this.rejectSubmitting = false;
+
+      if (ok) {
+        this.rejectDialogOpen = false;
+        this.editingChoixId = null;
+      } else {
+        this.rejectError = this.errorMessage;
+        this.errorMessage = '';
+      }
+    });
+  }
+
   updateChoiceStatus(
     formation: FormationCandidatureResponse,
     choix: CandidatureChoixResponse,
-    status: CandidatureStatus
+    status: CandidatureStatus,
+    rejectionReason: string | null = null,
+    onDone?: (ok: boolean) => void
   ): void {
     this.updatingChoixId = choix.id;
     this.errorMessage = '';
     this.successMessage = '';
 
-    this.professorService.updateChoiceStatus(choix.id, status).subscribe({
-      next: (updated) => {
-        choix.status = updated.status;
-        choix.decidedAt = updated.decidedAt;
-        formation.status = this.deriveStatus(formation);
-        this.updatingChoixId = null;
-        this.successMessage = `Décision enregistrée pour ${updated.filiereName}.`;
-      },
-      error: (err: HttpErrorResponse) => {
-        this.updatingChoixId = null;
-        this.errorMessage = this.readError(
-          err,
-          'Échec de l\'enregistrement de la décision.'
-        );
-      },
-    });
+    this.professorService
+      .updateChoiceStatus(choix.id, status, rejectionReason)
+      .subscribe({
+        next: (updated) => {
+          choix.status = updated.status;
+          choix.decidedAt = updated.decidedAt;
+          choix.rejectionReason = updated.rejectionReason;
+          formation.status = this.deriveStatus(formation);
+          this.updatingChoixId = null;
+          this.successMessage = `Décision enregistrée pour ${updated.filiereName}.`;
+          onDone?.(true);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.updatingChoixId = null;
+          this.errorMessage = this.readError(
+            err,
+            'Échec de l\'enregistrement de la décision.'
+          );
+          onDone?.(false);
+        },
+      });
   }
 
   openDocument(studentProfileId: number, studentName: string): void {

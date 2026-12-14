@@ -25,6 +25,7 @@ export interface CandidatureChoixResponse {
   formationType: FormationType;
   ordre: number;
   status: CandidatureStatus;
+  rejectionReason: string | null;
   decidedAt: string | null;
 }
 
@@ -53,6 +54,7 @@ export interface AdminCandidature {
   lastName: string;
   email: string;
   phone: string;
+  cinOrPassport: string;
   diplomaType: string;
   diplomaName: string;
   institution: string;

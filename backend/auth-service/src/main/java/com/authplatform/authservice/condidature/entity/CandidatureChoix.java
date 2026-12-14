@@ -47,6 +47,12 @@ public class CandidatureChoix {
     @JoinColumn(name = "decided_by_professor_id")
     private ProfessorProfile decidedBy;
 
+    /**
+     * Reason provided when the choice is rejected. Null for non-rejected decisions.
+     */
+    @Column(name = "rejection_reason", length = 500)
+    private String rejectionReason;
+
     public CandidatureChoix() {
     }
 
@@ -109,5 +115,13 @@ public class CandidatureChoix {
 
     public void setDecidedBy(ProfessorProfile decidedBy) {
         this.decidedBy = decidedBy;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
+    }
+
+    public void setRejectionReason(String rejectionReason) {
+        this.rejectionReason = rejectionReason;
     }
 }

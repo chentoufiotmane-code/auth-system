@@ -253,7 +253,8 @@ public class CandidatureService {
     @Transactional
     public FormationCandidatureResponse updateFormationStatus(
             Long formationId,
-            CandidatureStatus newStatus) {
+            CandidatureStatus newStatus,
+            String rejectionReason) {
 
         FormationCandidature formation = formationCandidatureRepository.findById(formationId)
                 .orElseThrow(() ->
@@ -262,6 +263,8 @@ public class CandidatureService {
                                 "Candidature de formation introuvable : " + formationId
                         ));
 
+        String normalizedReason = normalizeRejectionReason(newStatus, rejectionReason);
+
         // Admins manage every formation type, whichever instance they are
         // connected to (both instances share the same database).
         LocalDateTime decidedAt = LocalDateTime.now();
@@ -269,12 +272,44 @@ public class CandidatureService {
             choix.setStatus(newStatus);
             choix.setDecidedAt(decidedAt);
             choix.setDecidedBy(null);
+            choix.setRejectionReason(normalizedReason);
         }
         formation.setStatus(newStatus);
 
         FormationCandidature updated = formationCandidatureRepository.save(formation);
 
         return toFormationResponse(updated);
+    }
+
+    /**
+     * A rejection must always be justified. Accepting (or resetting) a choice
+     * clears any previous rejection reason.
+     */
+    public static String normalizeRejectionReason(
+            CandidatureStatus status,
+            String rejectionReason) {
+
+        if (status != CandidatureStatus.REJECTED) {
+            return null;
+        }
+
+        if (rejectionReason == null || rejectionReason.trim().isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Veuillez indiquer le motif du refus."
+            );
+        }
+
+        String trimmed = rejectionReason.trim();
+
+        if (trimmed.length() > 500) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Le motif du refus ne peut pas dépasser 500 caractères."
+            );
+        }
+
+        return trimmed;
     }
 
     // ADMIN: GET CANDIDATE PDF DOCUMENT
@@ -357,6 +392,12 @@ public class CandidatureService {
         if (student.getEmail() == null || student.getEmail().trim().isEmpty()) {
             throw new IllegalStateException(
                     "Veuillez compléter votre profil : adresse email manquante."
+            );
+        }
+
+        if (student.getCinOrPassport() == null || student.getCinOrPassport().trim().isEmpty()) {
+            throw new IllegalStateException(
+                    "Veuillez compléter votre profil : numéro CIN ou passeport obligatoire."
             );
         }
 
@@ -462,6 +503,7 @@ public class CandidatureService {
                 filiere.getFormationType(),
                 choix.getOrdre(),
                 choix.effectiveStatus(),
+                choix.getRejectionReason(),
                 choix.getDecidedAt()
         );
     }
@@ -519,6 +561,7 @@ public class CandidatureService {
                 s != null ? s.getLastName() : null,
                 s != null ? s.getEmail() : null,
                 s != null ? s.getPhone() : null,
+                s != null ? s.getCinOrPassport() : null,
                 s != null ? s.getDiplomaType() : null,
                 s != null ? s.getDiplomaName() : null,
                 s != null ? s.getInstitution() : null,

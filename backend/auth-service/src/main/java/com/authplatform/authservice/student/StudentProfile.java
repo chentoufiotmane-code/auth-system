@@ -36,6 +36,9 @@ public class StudentProfile {
     @Column(length = 30)
     private String phone;
 
+    @Column(name = "cin_or_passport", length = 50)
+    private String cinOrPassport;
+
     private LocalDate dateOfBirth;
 
     @Column(length = 300)
@@ -67,6 +70,16 @@ public class StudentProfile {
 
     @Column(name = "document_size")
     private Long documentSize;
+
+    /**
+     * Whether the student has confirmed/finalized their profile.
+     * Null is treated as not finalized (legacy rows).
+     */
+    @Column(name = "finalized")
+    private Boolean finalized = false;
+
+    @Column(name = "confirmed_at")
+    private LocalDateTime confirmedAt;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -131,6 +144,14 @@ public class StudentProfile {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getCinOrPassport() {
+        return cinOrPassport;
+    }
+
+    public void setCinOrPassport(String cinOrPassport) {
+        this.cinOrPassport = cinOrPassport;
     }
 
     public LocalDate getDateOfBirth() {
@@ -219,6 +240,22 @@ public class StudentProfile {
 
     public void setDocumentSize(Long documentSize) {
         this.documentSize = documentSize;
+    }
+
+    public Boolean getFinalized() {
+        return finalized;
+    }
+
+    public void setFinalized(Boolean finalized) {
+        this.finalized = finalized;
+    }
+
+    public LocalDateTime getConfirmedAt() {
+        return confirmedAt;
+    }
+
+    public void setConfirmedAt(LocalDateTime confirmedAt) {
+        this.confirmedAt = confirmedAt;
     }
 
     public LocalDateTime getCreatedAt() {

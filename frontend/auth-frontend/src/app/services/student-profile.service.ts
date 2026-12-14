@@ -35,6 +35,13 @@ export class StudentProfileService {
     );
   }
 
+  confirmProfile(): Observable<StudentProfile> {
+    return this.http.post<StudentProfile>(
+      `${this.apiUrl}/confirm`,
+      {}
+    );
+  }
+
   uploadDocument(file: File) {
     const formData = new FormData();
     formData.append('file', file);

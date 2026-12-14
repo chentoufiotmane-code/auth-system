@@ -35,7 +35,11 @@ public class AdminCandidatureController {
             @PathVariable Long formationId,
             @Valid @RequestBody StatusUpdateRequest request) {
 
-        return candidatureService.updateFormationStatus(formationId, request.status());
+        return candidatureService.updateFormationStatus(
+                formationId,
+                request.status(),
+                request.rejectionReason()
+        );
     }
 
     // GET STUDENT DOCUMENT (PDF)

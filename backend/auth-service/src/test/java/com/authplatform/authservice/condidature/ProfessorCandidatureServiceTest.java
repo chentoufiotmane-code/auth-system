@@ -78,7 +78,7 @@ class ProfessorCandidatureServiceTest {
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> professorCandidatureService.updateChoiceStatus(
-                        "prof-1", 1L, CandidatureStatus.ACCEPTED)
+                        "prof-1", 1L, CandidatureStatus.ACCEPTED, null)
         );
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
@@ -102,7 +102,7 @@ class ProfessorCandidatureServiceTest {
                 .thenReturn(null);
 
         professorCandidatureService.updateChoiceStatus(
-                "prof-1", 1L, CandidatureStatus.ACCEPTED);
+                "prof-1", 1L, CandidatureStatus.ACCEPTED, null);
 
         assertEquals(CandidatureStatus.ACCEPTED, choix.getStatus());
         assertEquals(professor, choix.getDecidedBy());
@@ -123,6 +123,57 @@ class ProfessorCandidatureServiceTest {
         assertTrue(result.isEmpty());
         verify(candidatureService).getCandidaturesForFiliereIds(Set.of());
         verify(candidatureRepository, never()).findAllByFiliereIds(anySet());
+    }
+
+    @Test
+    @DisplayName("Rejecting a choice without a reason is refused")
+    void updateChoiceStatus_RejectWithoutReason_ThrowsBadRequest() {
+        FormationCandidature formation = new FormationCandidature();
+        formation.setFormationType(FormationType.INITIALE);
+        formation.setStatus(CandidatureStatus.SUBMITTED);
+
+        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.SUBMITTED);
+        formation.addChoix(choix);
+
+        when(professorService.requireActiveProfessor("prof-1")).thenReturn(professor);
+        when(candidatureChoixRepository.findById(1L)).thenReturn(Optional.of(choix));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> professorCandidatureService.updateChoiceStatus(
+                        "prof-1", 1L, CandidatureStatus.REJECTED, "   ")
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verify(candidatureChoixRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("A rejection stores its reason and a later accept clears it")
+    void updateChoiceStatus_RejectThenAccept_ManagesReason() {
+        FormationCandidature formation = new FormationCandidature();
+        formation.setFormationType(FormationType.INITIALE);
+        formation.setStatus(CandidatureStatus.SUBMITTED);
+
+        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.SUBMITTED);
+        formation.addChoix(choix);
+
+        when(professorService.requireActiveProfessor("prof-1")).thenReturn(professor);
+        when(candidatureChoixRepository.findById(1L)).thenReturn(Optional.of(choix));
+        when(candidatureChoixRepository.save(choix)).thenReturn(choix);
+        when(candidatureService.toChoiceResponse(choix)).thenReturn(null);
+
+        professorCandidatureService.updateChoiceStatus(
+                "prof-1", 1L, CandidatureStatus.REJECTED, "  Dossier incomplet  ");
+
+        assertEquals(CandidatureStatus.REJECTED, choix.getStatus());
+        assertEquals("Dossier incomplet", choix.getRejectionReason());
+
+        professorCandidatureService.updateChoiceStatus(
+                "prof-1", 1L, CandidatureStatus.ACCEPTED, null);
+
+        assertEquals(CandidatureStatus.ACCEPTED, choix.getStatus());
+        assertNull(choix.getRejectionReason());
     }
 
     private CandidatureChoix choixOf(Filiere filiere, CandidatureStatus status) {

@@ -64,6 +64,7 @@ class CandidatureServiceTest {
         completeProfile.setEmail("etudiant@test.com");
         completeProfile.setFirstName("Ahmed");
         completeProfile.setLastName("Benali");
+        completeProfile.setCinOrPassport("AB123456");
         completeProfile.setDiplomaType(DiplomaType.DUT);
         completeProfile.setDocumentData(new byte[]{1, 2, 3});
         completeProfile.setDocumentName("dossier.pdf");
@@ -412,7 +413,7 @@ class CandidatureServiceTest {
         when(formationCandidatureRepository.findById(7L)).thenReturn(Optional.of(formation));
         when(formationCandidatureRepository.save(formation)).thenReturn(formation);
 
-        var response = candidatureService.updateFormationStatus(7L, CandidatureStatus.ACCEPTED);
+        var response = candidatureService.updateFormationStatus(7L, CandidatureStatus.ACCEPTED, null);
 
         assertEquals(CandidatureStatus.ACCEPTED, response.status());
         assertEquals(FormationType.TEMPS_AMENAGE, response.formationType());

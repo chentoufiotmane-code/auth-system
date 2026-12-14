@@ -12,6 +12,7 @@ export interface StudentProfile {
   lastName: string;
   email: string;
   phone: string;
+  cinOrPassport: string;
   dateOfBirth: string | null;
   address: string;
   diplomaType: DiplomaType | '';
@@ -20,6 +21,8 @@ export interface StudentProfile {
   graduationYear: number | null;
   firstYearGrade: number | null;
   secondYearGrade: number | null;
+  finalized?: boolean;
+  confirmedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
   documentName?: string | null;

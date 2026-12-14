@@ -78,7 +78,8 @@ public class ProfessorCandidatureService {
     public CandidatureChoixResponse updateChoiceStatus(
             String keycloakId,
             Long choixId,
-            CandidatureStatus status) {
+            CandidatureStatus status,
+            String rejectionReason) {
 
         ProfessorProfile professor = professorService.requireActiveProfessor(keycloakId);
         Set<Long> filiereIds = professor.getFilieres()
@@ -102,6 +103,9 @@ public class ProfessorCandidatureService {
         choix.setStatus(status);
         choix.setDecidedAt(LocalDateTime.now());
         choix.setDecidedBy(professor);
+        choix.setRejectionReason(
+                CandidatureService.normalizeRejectionReason(status, rejectionReason)
+        );
         CandidatureChoix saved = candidatureChoixRepository.save(choix);
 
         FormationCandidature formation = saved.getFormationCandidature();

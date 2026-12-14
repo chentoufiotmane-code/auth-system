@@ -82,6 +82,8 @@ public final class CandidatureReceiptPdfGenerator {
                     student != null ? nullToDash(student.getEmail()) : "—", labelFont, valueFont);
             addRow(identity, "Téléphone",
                     student != null ? nullToDash(student.getPhone()) : "—", labelFont, valueFont);
+            addRow(identity, "CIN / Passeport",
+                    student != null ? nullToDash(student.getCinOrPassport()) : "—", labelFont, valueFont);
             addRow(identity, "Diplôme",
                     student != null && student.getDiplomaType() != null
                             ? student.getDiplomaType().name()

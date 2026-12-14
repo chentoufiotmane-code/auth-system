@@ -48,6 +48,13 @@ public class StudentProfileController {
         return service.updateMyProfile(jwt.getSubject(), request);
     }
 
+    @PostMapping("/confirm")
+    public StudentProfileResponse confirmMyProfile(
+            @AuthenticationPrincipal Jwt jwt) {
+
+        return service.confirmMyProfile(jwt.getSubject());
+    }
+
     @PostMapping("/document")
     public ResponseEntity<Void> uploadDocument(
             @AuthenticationPrincipal Jwt jwt,
