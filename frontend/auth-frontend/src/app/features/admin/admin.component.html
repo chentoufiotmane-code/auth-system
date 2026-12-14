@@ -16,16 +16,16 @@
         <span class="metric-label">Total Candidatures</span>
       </div>
       <div class="metric-card">
-        <span class="metric-num">{{ countPending }}</span>
-        <span class="metric-label">En attente</span>
-      </div>
-      <div class="metric-card">
         <span class="metric-num">{{ countUnderReview }}</span>
         <span class="metric-label">En examen</span>
       </div>
       <div class="metric-card">
         <span class="metric-num">{{ countAccepted }}</span>
         <span class="metric-label">Admis / Retenus</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-num">{{ countRejected }}</span>
+        <span class="metric-label">Refusés</span>
       </div>
     </div>
 
@@ -59,7 +59,6 @@
         <label>Statut :</label>
         <select [(ngModel)]="selectedStatusFilter">
           <option value="ALL">Tous les statuts</option>
-          <option value="SUBMITTED">En attente (Soumise)</option>
           <option value="UNDER_REVIEW">En examen</option>
           <option value="ACCEPTED">Admis / Retenu</option>
           <option value="REJECTED">Refusé</option>

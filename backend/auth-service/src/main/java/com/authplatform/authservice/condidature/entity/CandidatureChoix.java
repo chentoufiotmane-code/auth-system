@@ -34,7 +34,7 @@ public class CandidatureChoix {
     /**
      * Decision for this specific choice. Nullable on purpose: rows created
      * before the column existed have a null value and are treated as
-     * {@link CandidatureStatus#SUBMITTED}.
+     * {@link CandidatureStatus#UNDER_REVIEW}.
      */
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 20)
@@ -58,10 +58,10 @@ public class CandidatureChoix {
 
     /**
      * Status to use when displaying this choice, treating legacy null values
-     * as SUBMITTED.
+     * as UNDER_REVIEW.
      */
     public CandidatureStatus effectiveStatus() {
-        return status != null ? status : CandidatureStatus.SUBMITTED;
+        return status != null ? status : CandidatureStatus.UNDER_REVIEW;
     }
 
     public Long getId() {

@@ -29,7 +29,7 @@ public class FormationCandidature {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private CandidatureStatus status = CandidatureStatus.SUBMITTED;
+    private CandidatureStatus status = CandidatureStatus.UNDER_REVIEW;
 
     @OneToMany(
             mappedBy = "formationCandidature",

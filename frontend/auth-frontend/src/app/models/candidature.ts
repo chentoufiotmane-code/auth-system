@@ -1,6 +1,6 @@
 export type FormationType = 'INITIALE' | 'TEMPS_AMENAGE';
 
-export type CandidatureStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'ACCEPTED' | 'REJECTED';
+export type CandidatureStatus = 'UNDER_REVIEW' | 'ACCEPTED' | 'REJECTED';
 
 export interface Filiere {
   id: number;

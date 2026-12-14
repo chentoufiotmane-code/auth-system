@@ -24,13 +24,13 @@ class CandidatureStatusDerivationTest {
     }
 
     @Test
-    @DisplayName("A rejected choice with a pending one leaves the formation pending")
-    void rejectedAndSubmitted() {
+    @DisplayName("A rejected choice with a pending one leaves the formation under review")
+    void rejectedAndUnderReview() {
         assertEquals(
-                CandidatureStatus.SUBMITTED,
+                CandidatureStatus.UNDER_REVIEW,
                 CandidatureService.deriveStatus(List.of(
                         choix(CandidatureStatus.REJECTED),
-                        choix(CandidatureStatus.SUBMITTED)
+                        choix(CandidatureStatus.UNDER_REVIEW)
                 ))
         );
     }
@@ -54,17 +54,26 @@ class CandidatureStatusDerivationTest {
                 CandidatureStatus.UNDER_REVIEW,
                 CandidatureService.deriveStatus(List.of(
                         choix(CandidatureStatus.UNDER_REVIEW),
-                        choix(CandidatureStatus.SUBMITTED)
+                        choix(CandidatureStatus.REJECTED)
                 ))
         );
     }
 
     @Test
-    @DisplayName("Legacy choices with a null status count as submitted")
-    void legacyNullStatusIsSubmitted() {
+    @DisplayName("Legacy choices with a null status count as under review")
+    void legacyNullStatusIsUnderReview() {
         assertEquals(
-                CandidatureStatus.SUBMITTED,
+                CandidatureStatus.UNDER_REVIEW,
                 CandidatureService.deriveStatus(List.of(new CandidatureChoix()))
+        );
+    }
+
+    @Test
+    @DisplayName("An empty formation is under review")
+    void emptyFormationIsUnderReview() {
+        assertEquals(
+                CandidatureStatus.UNDER_REVIEW,
+                CandidatureService.deriveStatus(List.of())
         );
     }
 

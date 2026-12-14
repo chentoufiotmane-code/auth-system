@@ -130,7 +130,7 @@ public class CandidatureService {
 
         FormationCandidature formation = new FormationCandidature();
         formation.setFormationType(formationType);
-        formation.setStatus(CandidatureStatus.SUBMITTED);
+        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
 
         int order = 1;
         for (Long filiereId : filiereIds) {
@@ -151,7 +151,7 @@ public class CandidatureService {
             CandidatureChoix choix = new CandidatureChoix();
             choix.setFiliere(filiere);
             choix.setOrdre(order++);
-            choix.setStatus(CandidatureStatus.SUBMITTED);
+            choix.setStatus(CandidatureStatus.UNDER_REVIEW);
 
             formation.addChoix(choix);
         }
@@ -208,9 +208,9 @@ public class CandidatureService {
             );
         }
 
-        // Check if any formation is already processed or under review
+        // Check if any formation is already processed
         boolean inReviewOrProcessed = candidature.getFormations().stream()
-                .anyMatch(f -> f.getStatus() != CandidatureStatus.SUBMITTED);
+                .anyMatch(f -> f.getStatus() != CandidatureStatus.UNDER_REVIEW);
 
         if (inReviewOrProcessed) {
             throw new IllegalStateException(
@@ -510,11 +510,11 @@ public class CandidatureService {
 
     /**
      * Derives the overall formation status from the individual choice
-     * decisions. Legacy choices with a null status count as SUBMITTED.
+     * decisions. Legacy choices with a null status count as UNDER_REVIEW.
      */
     public static CandidatureStatus deriveStatus(Collection<CandidatureChoix> choix) {
         if (choix == null || choix.isEmpty()) {
-            return CandidatureStatus.SUBMITTED;
+            return CandidatureStatus.UNDER_REVIEW;
         }
 
         List<CandidatureStatus> statuses = choix.stream()
@@ -533,7 +533,7 @@ public class CandidatureService {
             return CandidatureStatus.REJECTED;
         }
 
-        return CandidatureStatus.SUBMITTED;
+        return CandidatureStatus.UNDER_REVIEW;
     }
 
     private AdminCandidatureResponse toAdminResponse(Candidature candidature) {

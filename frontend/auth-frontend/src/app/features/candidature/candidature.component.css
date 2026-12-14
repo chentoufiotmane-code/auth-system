@@ -491,12 +491,6 @@
   letter-spacing: 0.3px;
 }
 
-.badge-submitted {
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fde68a;
-}
-
 .badge-review {
   background: #e0f2fe;
   color: #0369a1;

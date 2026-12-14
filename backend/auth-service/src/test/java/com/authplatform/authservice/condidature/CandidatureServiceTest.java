@@ -295,7 +295,7 @@ class CandidatureServiceTest {
 
         FormationCandidature formation = new FormationCandidature();
         formation.setFormationType(FormationType.INITIALE);
-        formation.setStatus(CandidatureStatus.SUBMITTED);
+        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
 
         CandidatureChoix choix = new CandidatureChoix();
         choix.setFiliere(filiereInitialeOne);
@@ -364,7 +364,7 @@ class CandidatureServiceTest {
         CandidatureChoix ownedChoice = new CandidatureChoix();
         ownedChoice.setFiliere(filiereInitialeOne);
         ownedChoice.setOrdre(2);
-        ownedChoice.setStatus(CandidatureStatus.SUBMITTED);
+        ownedChoice.setStatus(CandidatureStatus.UNDER_REVIEW);
 
         initiale.addChoix(foreignChoice);
         initiale.addChoix(ownedChoice);
@@ -397,7 +397,7 @@ class CandidatureServiceTest {
 
         // Status is derived from what the professor can see, not from the
         // foreign choice accepted by another professor.
-        assertEquals(CandidatureStatus.SUBMITTED, visibleFormation.status());
+        assertEquals(CandidatureStatus.UNDER_REVIEW, visibleFormation.status());
     }
 
     @Test
@@ -408,7 +408,7 @@ class CandidatureServiceTest {
         FormationCandidature formation = new FormationCandidature();
         org.springframework.test.util.ReflectionTestUtils.setField(formation, "id", 7L);
         formation.setFormationType(FormationType.TEMPS_AMENAGE);
-        formation.setStatus(CandidatureStatus.SUBMITTED);
+        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
 
         when(formationCandidatureRepository.findById(7L)).thenReturn(Optional.of(formation));
         when(formationCandidatureRepository.save(formation)).thenReturn(formation);

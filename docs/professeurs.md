@@ -96,8 +96,9 @@ changer à sa première connexion (`UPDATE_PASSWORD`).
   - ne liste que les candidatures contenant au moins un vœu dans ses filières ;
   - **seuls les vœux de ses filières sont renvoyés** : les autres choix de
     l'étudiant ne sont ni affichés ni transmis par l'API ;
-  - chaque vœu affiche son propre statut, et les boutons Accepter / Refuser /
-    En examen / En attente sont disponibles sur chacun de ces vœux ;
+  - chaque vœu affiche son propre statut ; les boutons Accepter / Refuser
+    sont disponibles sur chacun de ces vœux, puis un bouton Modifier permet
+    de revenir sur une décision ;
   - le dossier PDF de l'étudiant n'est accessible que si l'étudiant a une
     candidature dans le périmètre du professeur.
 
@@ -115,19 +116,20 @@ en plus du statut global de la formation.
 
 La décision est enregistrée au niveau du vœu (`candidature_choix`) avec :
 
-- `status` : `SUBMITTED`, `UNDER_REVIEW`, `ACCEPTED`, `REJECTED` ;
+- `status` : `UNDER_REVIEW`, `ACCEPTED`, `REJECTED` ;
 - `decided_at` : date de la décision ;
-- `decided_by_professor_id` : professeur auteur de la décision.
+- `decided_by_professor_id` : professeur auteur de la décision ;
+- `rejection_reason` : motif obligatoire en cas de refus.
 
 Le statut de la formation est recalculé automatiquement :
 
 1. au moins un vœu `ACCEPTED` → `ACCEPTED` ;
 2. sinon au moins un `UNDER_REVIEW` → `UNDER_REVIEW` ;
 3. sinon tous les vœux `REJECTED` → `REJECTED` ;
-4. sinon `SUBMITTED`.
+4. sinon `UNDER_REVIEW`.
 
-Au démarrage, les vœux créés avant cette évolution (statut `null`) sont
-initialisés avec l'ancien statut de leur formation. L'opération est idempotente.
+Au démarrage, les anciennes valeurs `SUBMITTED` et les statuts `null` sont
+migrés vers `UNDER_REVIEW`. L'opération est idempotente.
 
 ## 4. API
 

@@ -281,8 +281,6 @@ export class CandidatureComponent implements OnInit {
 
   getStatusBadgeClass(status: string): string {
     switch (status) {
-      case 'SUBMITTED':
-        return 'badge-submitted';
       case 'UNDER_REVIEW':
         return 'badge-review';
       case 'ACCEPTED':
@@ -296,8 +294,6 @@ export class CandidatureComponent implements OnInit {
 
   getStatusLabel(status: string): string {
     switch (status) {
-      case 'SUBMITTED':
-        return 'Soumise (En attente d\'examen)';
       case 'UNDER_REVIEW':
         return 'En cours d\'examen';
       case 'ACCEPTED':

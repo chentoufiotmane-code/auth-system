@@ -70,7 +70,7 @@ class ProfessorCandidatureServiceTest {
     @Test
     @DisplayName("A professor cannot decide for a filière outside their scope")
     void updateChoiceStatus_ForeignFiliere_Forbidden() {
-        CandidatureChoix choix = choixOf(foreignFiliere, CandidatureStatus.SUBMITTED);
+        CandidatureChoix choix = choixOf(foreignFiliere, CandidatureStatus.UNDER_REVIEW);
 
         when(professorService.requireActiveProfessor("prof-1")).thenReturn(professor);
         when(candidatureChoixRepository.findById(1L)).thenReturn(Optional.of(choix));
@@ -90,9 +90,9 @@ class ProfessorCandidatureServiceTest {
     void updateChoiceStatus_OwnFiliere_UpdatesDerivedStatus() {
         FormationCandidature formation = new FormationCandidature();
         formation.setFormationType(FormationType.INITIALE);
-        formation.setStatus(CandidatureStatus.SUBMITTED);
+        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
 
-        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.SUBMITTED);
+        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.UNDER_REVIEW);
         formation.addChoix(choix);
 
         when(professorService.requireActiveProfessor("prof-1")).thenReturn(professor);
@@ -130,9 +130,9 @@ class ProfessorCandidatureServiceTest {
     void updateChoiceStatus_RejectWithoutReason_ThrowsBadRequest() {
         FormationCandidature formation = new FormationCandidature();
         formation.setFormationType(FormationType.INITIALE);
-        formation.setStatus(CandidatureStatus.SUBMITTED);
+        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
 
-        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.SUBMITTED);
+        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.UNDER_REVIEW);
         formation.addChoix(choix);
 
         when(professorService.requireActiveProfessor("prof-1")).thenReturn(professor);
@@ -153,9 +153,9 @@ class ProfessorCandidatureServiceTest {
     void updateChoiceStatus_RejectThenAccept_ManagesReason() {
         FormationCandidature formation = new FormationCandidature();
         formation.setFormationType(FormationType.INITIALE);
-        formation.setStatus(CandidatureStatus.SUBMITTED);
+        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
 
-        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.SUBMITTED);
+        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.UNDER_REVIEW);
         formation.addChoix(choix);
 
         when(professorService.requireActiveProfessor("prof-1")).thenReturn(professor);

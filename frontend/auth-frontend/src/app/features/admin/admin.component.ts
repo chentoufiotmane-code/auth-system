@@ -115,16 +115,16 @@ export class AdminComponent implements OnInit {
     return this.candidatures.length;
   }
 
-  get countPending(): number {
-    return this.candidatures.filter(c => c.formations.some(f => f.status === 'SUBMITTED')).length;
-  }
-
   get countUnderReview(): number {
     return this.candidatures.filter(c => c.formations.some(f => f.status === 'UNDER_REVIEW')).length;
   }
 
   get countAccepted(): number {
     return this.candidatures.filter(c => c.formations.some(f => f.status === 'ACCEPTED')).length;
+  }
+
+  get countRejected(): number {
+    return this.candidatures.filter(c => c.formations.some(f => f.status === 'REJECTED')).length;
   }
 
   isDecided(status: CandidatureStatus): boolean {
@@ -279,7 +279,6 @@ export class AdminComponent implements OnInit {
 
   getStatusBadgeClass(status: string): string {
     switch (status) {
-      case 'SUBMITTED': return 'badge-submitted';
       case 'UNDER_REVIEW': return 'badge-review';
       case 'ACCEPTED': return 'badge-accepted';
       case 'REJECTED': return 'badge-rejected';
@@ -289,7 +288,6 @@ export class AdminComponent implements OnInit {
 
   getStatusLabel(status: string): string {
     switch (status) {
-      case 'SUBMITTED': return 'En attente';
       case 'UNDER_REVIEW': return 'En examen';
       case 'ACCEPTED': return 'Admis / Retenu';
       case 'REJECTED': return 'Refusé';

@@ -155,10 +155,6 @@ export class ProfessorComponent implements OnInit {
   }
 
   get countPending(): number {
-    return this.countMineByStatus('SUBMITTED');
-  }
-
-  get countUnderReview(): number {
     return this.countMineByStatus('UNDER_REVIEW');
   }
 
@@ -347,8 +343,6 @@ export class ProfessorComponent implements OnInit {
 
   getStatusBadgeClass(status: string): string {
     switch (status) {
-      case 'SUBMITTED':
-        return 'badge-submitted';
       case 'UNDER_REVIEW':
         return 'badge-review';
       case 'ACCEPTED':
@@ -362,8 +356,6 @@ export class ProfessorComponent implements OnInit {
 
   getStatusLabel(status: string): string {
     switch (status) {
-      case 'SUBMITTED':
-        return 'En attente';
       case 'UNDER_REVIEW':
         return 'En examen';
       case 'ACCEPTED':
@@ -395,7 +387,7 @@ export class ProfessorComponent implements OnInit {
     if (statuses.length > 0 && statuses.every((s) => s === 'REJECTED')) {
       return 'REJECTED';
     }
-    return 'SUBMITTED';
+    return 'UNDER_REVIEW';
   }
 
   private readError(err: HttpErrorResponse, fallback: string): string {

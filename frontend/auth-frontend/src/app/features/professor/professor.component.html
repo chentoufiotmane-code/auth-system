@@ -31,11 +31,7 @@
       </div>
       <div class="metric-card">
         <span class="metric-num">{{ countPending }}</span>
-        <span class="metric-label">À traiter (vos vœux)</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-num">{{ countUnderReview }}</span>
-        <span class="metric-label">En examen</span>
+        <span class="metric-label">Vœux en examen</span>
       </div>
       <div class="metric-card">
         <span class="metric-num">{{ countDecided }}</span>
@@ -74,7 +70,6 @@
         <label>Statut :</label>
         <select [(ngModel)]="selectedStatusFilter">
           <option value="ALL">Tous les statuts</option>
-          <option value="SUBMITTED">En attente</option>
           <option value="UNDER_REVIEW">En examen</option>
           <option value="ACCEPTED">Admis / Retenu</option>
           <option value="REJECTED">Refusé</option>
