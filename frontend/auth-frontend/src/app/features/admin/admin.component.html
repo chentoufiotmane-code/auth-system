@@ -2,32 +2,17 @@
   <div class="admin-container">
 
     <header class="page-header">
-      <div class="header-icon">🛡️</div>
-      <div>
+      <div class="header-text">
         <h1>Gestion des Candidatures</h1>
         <p>Toutes les formations (Formation Initiale et Formation Temps Aménagé) — année universitaire {{ instance.config().academicYear }}.</p>
       </div>
+      <div class="header-actions">
+        <button class="btn-refresh" (click)="loadCandidatures()" [disabled]="loading">
+          {{ loading ? 'Chargement...' : 'Actualiser' }}
+        </button>
+        <a class="btn-secondary-link" routerLink="/admin">Voir les statistiques</a>
+      </div>
     </header>
-
-    <!-- METRICS OVERVIEW -->
-    <div class="metrics-grid">
-      <div class="metric-card">
-        <span class="metric-num">{{ totalCandidatures }}</span>
-        <span class="metric-label">Total Candidatures</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-num">{{ countUnderReview }}</span>
-        <span class="metric-label">En examen</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-num">{{ countAccepted }}</span>
-        <span class="metric-label">Admis / Retenus</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-num">{{ countRejected }}</span>
-        <span class="metric-label">Refusés</span>
-      </div>
-    </div>
 
     <!-- ALERTS -->
     <div *ngIf="errorMessage" class="message error" role="alert">
@@ -37,66 +22,19 @@
       {{ successMessage }}
     </div>
 
-    <!-- CANDIDATE COUNTS PER FILIERE -->
-    <div class="stats-panel">
-      <div class="stats-header">
-        <div>
-          <h2>📊 Candidats par filière</h2>
-          <p>Vue globale des candidatures, toutes formations confondues.</p>
-        </div>
-        <div class="stats-summary">
-          <span><strong>{{ filiereStats.length }}</strong> filières</span>
-          <span><strong>{{ totalFiliereCandidates }}</strong> vœux au total</span>
-        </div>
-      </div>
-
-      <div *ngIf="loading" class="stats-loading">Chargement des statistiques...</div>
-
-      <div *ngIf="!loading && filiereStats.length === 0" class="stats-empty">
-        Aucune filière disponible.
-      </div>
-
-      <div *ngIf="!loading && filiereStats.length > 0" class="stats-grid">
-        <div *ngFor="let stat of filiereStats" class="filiere-stat-card" [class.inactive]="!stat.active">
-          <div class="stat-card-top">
-            <strong class="stat-card-name">{{ stat.filiereName }}</strong>
-            <span class="formation-pill stat-type" [class.amenage]="stat.formationType === 'TEMPS_AMENAGE'">
-              {{ stat.formationType === 'INITIALE' ? 'Initiale' : 'Aménagé' }}
-            </span>
-          </div>
-
-          <div class="stat-card-count">
-            <span class="stat-card-num">{{ stat.totalCandidates }}</span>
-            <span>{{ stat.totalCandidates > 1 ? 'candidats' : 'candidat' }}</span>
-            <span *ngIf="!stat.active" class="stat-inactive-tag">inactive</span>
-          </div>
-
-          <div class="stat-progress">
-            <div class="stat-progress-fill"
-                 [style.width.%]="stat.totalCandidates * 100 / maxFiliereCandidates"></div>
-          </div>
-
-          <div class="stat-card-breakdown">
-            <span class="stat-chip stat-review">🕒 {{ stat.underReview }} en examen</span>
-            <span class="stat-chip stat-accepted">✅ {{ stat.accepted }} admis</span>
-            <span class="stat-chip stat-rejected">❌ {{ stat.rejected }} refusés</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- FILTERS TOOLBAR -->
     <div class="filters-toolbar">
       <div class="search-box">
         <input
           type="text"
           [(ngModel)]="searchTerm"
+          (ngModelChange)="onFiltersChanged()"
           placeholder="Rechercher par nom, email ou diplôme...">
       </div>
 
       <div class="filter-group">
         <label>Formation :</label>
-        <select [(ngModel)]="selectedFormationFilter">
+        <select [(ngModel)]="selectedFormationFilter" (ngModelChange)="onFiltersChanged()">
           <option value="ALL">Toutes les formations</option>
           <option value="INITIALE">Formation Initiale</option>
           <option value="TEMPS_AMENAGE">Formation Temps Aménagé</option>
@@ -105,7 +43,7 @@
 
       <div class="filter-group">
         <label>Statut :</label>
-        <select [(ngModel)]="selectedStatusFilter">
+        <select [(ngModel)]="selectedStatusFilter" (ngModelChange)="onFiltersChanged()">
           <option value="ALL">Tous les statuts</option>
           <option value="UNDER_REVIEW">En examen</option>
           <option value="ACCEPTED">Admis / Retenu</option>
@@ -114,7 +52,7 @@
       </div>
 
       <button class="btn secondary-btn" (click)="loadCandidatures()">
-        🔄 Actualiser
+        Actualiser
       </button>
     </div>
 
@@ -125,7 +63,6 @@
 
     <!-- EMPTY STATE -->
     <div *ngIf="!loading && filteredCandidatures.length === 0" class="empty-state">
-      <div class="empty-icon">📂</div>
       <h3>Aucune candidature trouvée</h3>
       <p>Aucun dossier ne correspond aux critères de recherche actuels.</p>
     </div>
@@ -133,15 +70,32 @@
     <!-- CANDIDATURES LIST -->
     <div *ngIf="!loading && filteredCandidatures.length > 0" class="candidatures-list">
 
-      <div *ngFor="let candidature of filteredCandidatures" class="candidature-admin-card">
+      <div class="pagination-bar">
+        <span class="pagination-info">
+          Affichage {{ pageStart }}–{{ pageEnd }} sur {{ totalFiltered }} candidature{{ totalFiltered > 1 ? 's' : '' }}
+        </span>
+        <div class="pagination-controls">
+          <label class="page-size-label">
+            Par page
+            <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChanged()">
+              <option *ngFor="let size of pageSizes" [ngValue]="size">{{ size }}</option>
+            </select>
+          </label>
+          <button type="button" class="page-btn" (click)="goToPage(safePage - 1)" [disabled]="safePage <= 1">‹ Précédent</button>
+          <span class="page-indicator">Page {{ safePage }} / {{ totalPages }}</span>
+          <button type="button" class="page-btn" (click)="goToPage(safePage + 1)" [disabled]="safePage >= totalPages">Suivant ›</button>
+        </div>
+      </div>
+
+      <div *ngFor="let candidature of paginatedCandidatures" class="candidature-admin-card">
 
         <!-- CARD TOP: STUDENT PROFILE HEADER -->
         <div class="candidate-header">
           <div class="candidate-identity">
             <h3>{{ candidature.firstName }} {{ candidature.lastName }}</h3>
             <span class="candidate-email">{{ candidature.email }}</span>
-            <span *ngIf="candidature.phone" class="candidate-phone">📞 {{ candidature.phone }}</span>
-            <span *ngIf="candidature.cinOrPassport" class="candidate-phone">🪪 {{ candidature.cinOrPassport }}</span>
+            <span *ngIf="candidature.phone" class="candidate-phone">Tél. {{ candidature.phone }}</span>
+            <span *ngIf="candidature.cinOrPassport" class="candidate-phone">CIN / Passeport : {{ candidature.cinOrPassport }}</span>
           </div>
 
           <div class="candidate-meta">
@@ -179,7 +133,7 @@
               type="button"
               class="btn-dossier"
               (click)="openDocument(candidature.studentProfileId, candidature.firstName + ' ' + candidature.lastName)">
-              📄 Consulter le PDF
+              Consulter le PDF
             </button>
             <span *ngIf="!candidature.hasDocument" class="no-doc">Aucun document joint</span>
           </div>
@@ -283,7 +237,7 @@
   <div class="modal-content" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>Dossier de candidature : {{ previewStudentName }}</h3>
-      <button type="button" class="close-btn" (click)="closePreview()">✕</button>
+      <button type="button" class="close-btn" (click)="closePreview()">×</button>
     </div>
     <div class="modal-body">
       <iframe

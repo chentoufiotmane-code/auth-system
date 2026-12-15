@@ -70,6 +70,11 @@ export class ProfessorComponent implements OnInit {
   selectedStatusFilter = 'ALL';
   selectedFiliereFilter = 'ALL';
 
+  // Pagination
+  pageSize = 10;
+  currentPage = 1;
+  readonly pageSizes = [5, 10, 20];
+
   // PDF preview
   previewModalOpen = false;
   previewStudentName = '';
@@ -152,6 +157,43 @@ export class ProfessorComponent implements OnInit {
 
       return matchesSearch && matchesFiliere && matchesStatus;
     });
+  }
+
+  get totalFiltered(): number {
+    return this.filteredCandidatures.length;
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalFiltered / this.pageSize));
+  }
+
+  get safePage(): number {
+    return Math.min(this.currentPage, this.totalPages);
+  }
+
+  get paginatedCandidatures(): AdminCandidature[] {
+    const start = (this.safePage - 1) * this.pageSize;
+    return this.filteredCandidatures.slice(start, start + this.pageSize);
+  }
+
+  get pageStart(): number {
+    return this.totalFiltered === 0 ? 0 : (this.safePage - 1) * this.pageSize + 1;
+  }
+
+  get pageEnd(): number {
+    return Math.min(this.safePage * this.pageSize, this.totalFiltered);
+  }
+
+  onFiltersChanged(): void {
+    this.currentPage = 1;
+  }
+
+  onPageSizeChanged(): void {
+    this.currentPage = 1;
+  }
+
+  goToPage(page: number): void {
+    this.currentPage = Math.min(Math.max(1, page), this.totalPages);
   }
 
   get countPending(): number {

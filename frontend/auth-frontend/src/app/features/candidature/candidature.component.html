@@ -2,7 +2,6 @@
   <div class="candidature-container">
 
     <header class="page-header">
-      <div class="header-icon">📝</div>
       <div>
         <h1>Candidature en {{ label }}</h1>
         <p>
@@ -30,7 +29,6 @@
 
       <!-- PROFILE INCOMPLETE NOTICE -->
       <div *ngIf="profileIncomplete" class="notice-card warning-notice">
-        <div class="notice-icon">⚠️</div>
         <div class="notice-content">
           <h3>Profil étudiant incomplet</h3>
           <p>{{ profileIncompleteReason }}</p>
@@ -64,7 +62,7 @@
         </div>
 
         <div class="confirmation-banner" *ngIf="isFinalized()">
-          ✅ Candidature confirmée — vos choix sont définitifs et verrouillés.
+          Candidature confirmée — vos choix sont définitifs et verrouillés.
         </div>
 
         <div class="formations-list">
@@ -108,7 +106,7 @@
         <!-- CANDIDATURE ACTIONS -->
         <div class="summary-actions">
           <p class="actions-hint locked">
-            🔒 Vos choix sont définitifs et ne peuvent plus être modifiés ni annulés.
+            Vos choix sont définitifs et ne peuvent plus être modifiés ni annulés.
           </p>
 
           <button
@@ -215,7 +213,7 @@
           <div class="recap-info" *ngIf="profile">
             <span>Candidat : <strong>{{ profile.firstName }} {{ profile.lastName }}</strong></span>
             <span>Document joint : <strong>{{ profile.documentName }}</strong></span>
-            <span class="form-lock-hint">⚠️ Après confirmation, vos choix seront définitifs.</span>
+            <span class="form-lock-hint">Après confirmation, vos choix seront définitifs.</span>
           </div>
 
           <button
@@ -244,9 +242,6 @@
       aria-modal="true"
       aria-labelledby="confirm-title"
       (click)="$event.stopPropagation()">
-
-      <div class="modal-icon">⚠️</div>
-
       <h2 id="confirm-title">Confirmer vos choix de filières ?</h2>
 
       <p class="modal-warning">

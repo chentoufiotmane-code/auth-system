@@ -2,7 +2,6 @@
   <div class="admin-container">
 
     <header class="page-header">
-      <div class="header-icon">👩‍🏫</div>
       <div>
         <h1>Comptes professeurs</h1>
         <p>Créez les comptes et affectez chaque professeur à une ou deux filières.</p>
@@ -47,7 +46,7 @@
       </button>
 
       <button type="button" class="btn secondary-btn" (click)="loadAll()">
-        🔄 Actualiser
+        Actualiser
       </button>
     </div>
 
@@ -57,7 +56,6 @@
 
     @if (!loading && filteredProfessors.length === 0) {
       <div class="empty-state">
-        <div class="empty-icon">📂</div>
         <h3>Aucun professeur</h3>
         <p>Créez un premier compte professeur pour commencer.</p>
       </div>
@@ -104,7 +102,7 @@
                 <td>
                   <div class="row-actions">
                     <button type="button" class="btn small-btn" (click)="openEdit(professor)">
-                      ✏️ Modifier
+                      Modifier
                     </button>
                     <button
                       type="button"
@@ -132,7 +130,7 @@
     <div class="modal-content" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3>{{ editing ? 'Modifier le professeur' : 'Nouveau professeur' }}</h3>
-        <button type="button" class="close-btn" (click)="closeForm()">✕</button>
+        <button type="button" class="close-btn" (click)="closeForm()">×</button>
       </div>
 
       <div class="modal-body">

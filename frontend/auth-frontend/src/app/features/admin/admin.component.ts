@@ -3,14 +3,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { AdminCandidature, CandidatureStatus, FiliereCandidatureStats, FormationCandidatureResponse, FormationType } from '../../models/candidature';
+import { RouterLink } from '@angular/router';
+import { AdminCandidature, CandidatureStatus, FormationCandidatureResponse, FormationType } from '../../models/candidature';
 import { CandidatureService } from '../../services/candidature.service';
 import { InstanceConfigService } from '../../services/instance-config.service';
 
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.css'
 })
@@ -56,11 +57,15 @@ export class AdminComponent implements OnInit {
   ] as const;
 
   candidatures: AdminCandidature[] = [];
-  filiereStats: FiliereCandidatureStats[] = [];
 
   // Filters
   searchTerm = '';
   selectedStatusFilter = 'ALL';
+
+  // Pagination
+  pageSize = 10;
+  currentPage = 1;
+  readonly pageSizes = [5, 10, 20];
   selectedFormationFilter: 'ALL' | FormationType = 'ALL';
 
   // PDF Preview Modal
@@ -88,16 +93,6 @@ export class AdminComponent implements OnInit {
       }
     });
 
-    // Filière statistics are independent from the candidature list: a failure
-    // here must not prevent the admin from reviewing applications.
-    this.candidatureService.getFiliereStats().subscribe({
-      next: (stats) => {
-        this.filiereStats = stats;
-      },
-      error: () => {
-        this.filiereStats = [];
-      }
-    });
   }
 
   get filteredCandidatures(): AdminCandidature[] {
@@ -122,31 +117,44 @@ export class AdminComponent implements OnInit {
     });
   }
 
-  // Count metrics
-  get totalCandidatures(): number {
-    return this.candidatures.length;
+  get totalFiltered(): number {
+    return this.filteredCandidatures.length;
   }
 
-  get countUnderReview(): number {
-    return this.candidatures.filter(c => c.formations.some(f => f.status === 'UNDER_REVIEW')).length;
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalFiltered / this.pageSize));
   }
 
-  get countAccepted(): number {
-    return this.candidatures.filter(c => c.formations.some(f => f.status === 'ACCEPTED')).length;
+  get safePage(): number {
+    return Math.min(this.currentPage, this.totalPages);
   }
 
-  get countRejected(): number {
-    return this.candidatures.filter(c => c.formations.some(f => f.status === 'REJECTED')).length;
+  get paginatedCandidatures(): AdminCandidature[] {
+    const start = (this.safePage - 1) * this.pageSize;
+    return this.filteredCandidatures.slice(start, start + this.pageSize);
   }
 
-  // Largest per-filière count, used to scale the comparison bars.
-  get maxFiliereCandidates(): number {
-    return Math.max(1, ...this.filiereStats.map(s => s.totalCandidates));
+  get pageStart(): number {
+    return this.totalFiltered === 0 ? 0 : (this.safePage - 1) * this.pageSize + 1;
   }
 
-  get totalFiliereCandidates(): number {
-    return this.filiereStats.reduce((sum, s) => sum + s.totalCandidates, 0);
+  get pageEnd(): number {
+    return Math.min(this.safePage * this.pageSize, this.totalFiltered);
   }
+
+  onFiltersChanged(): void {
+    this.currentPage = 1;
+  }
+
+  onPageSizeChanged(): void {
+    this.currentPage = 1;
+  }
+
+  goToPage(page: number): void {
+    this.currentPage = Math.min(Math.max(1, page), this.totalPages);
+  }
+
+
 
   isDecided(status: CandidatureStatus): boolean {
     return status === 'ACCEPTED' || status === 'REJECTED';

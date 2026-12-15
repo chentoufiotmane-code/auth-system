@@ -16,7 +16,10 @@
       </a>
     } @else if (auth.hasRole('ADMIN')) {
       <a routerLink="/admin" class="primary">
-        Panneau d'administration
+        Statistiques
+      </a>
+      <a routerLink="/admin/candidatures" class="secondary">
+        Gérer les candidatures
       </a>
       <a routerLink="/super-admin/professeurs" class="secondary">
         Comptes professeurs

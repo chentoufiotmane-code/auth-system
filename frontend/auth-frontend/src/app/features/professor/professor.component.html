@@ -2,7 +2,6 @@
   <div class="admin-container">
 
     <header class="page-header">
-      <div class="header-icon">👨‍🏫</div>
       <div>
         <h1>Mes candidatures</h1>
         <p>Vous pouvez accepter ou refuser les candidatures de vos filières uniquement.</p>
@@ -53,12 +52,13 @@
         <input
           type="text"
           [(ngModel)]="searchTerm"
+          (ngModelChange)="onFiltersChanged()"
           placeholder="Rechercher par nom, email ou filière...">
       </div>
 
       <div class="filter-group">
         <label>Filière :</label>
-        <select [(ngModel)]="selectedFiliereFilter">
+        <select [(ngModel)]="selectedFiliereFilter" (ngModelChange)="onFiltersChanged()">
           <option value="ALL">Toutes mes filières</option>
           @for (filiere of myFilieres; track filiere.id) {
             <option [value]="filiere.id">{{ filiere.name }}</option>
@@ -68,7 +68,7 @@
 
       <div class="filter-group">
         <label>Statut :</label>
-        <select [(ngModel)]="selectedStatusFilter">
+        <select [(ngModel)]="selectedStatusFilter" (ngModelChange)="onFiltersChanged()">
           <option value="ALL">Tous les statuts</option>
           <option value="UNDER_REVIEW">En examen</option>
           <option value="ACCEPTED">Admis / Retenu</option>
@@ -77,7 +77,7 @@
       </div>
 
       <button type="button" class="btn secondary-btn" (click)="load()">
-        🔄 Actualiser
+        Actualiser
       </button>
     </div>
 
@@ -87,7 +87,6 @@
 
     @if (!loading && filteredCandidatures.length === 0) {
       <div class="empty-state">
-        <div class="empty-icon">📂</div>
         <h3>Aucune candidature</h3>
         <p>Aucun dossier ne correspond à vos filières ou aux filtres actuels.</p>
       </div>
@@ -95,7 +94,26 @@
 
     @if (!loading && filteredCandidatures.length > 0) {
       <div class="candidatures-list">
-        @for (candidature of filteredCandidatures; track candidature.id) {
+        <div class="pagination-bar">
+          <span class="pagination-info">
+            Affichage {{ pageStart }}–{{ pageEnd }} sur {{ totalFiltered }} candidature{{ totalFiltered > 1 ? 's' : '' }}
+          </span>
+          <div class="pagination-controls">
+            <label class="page-size-label">
+              Par page
+              <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChanged()">
+                @for (size of pageSizes; track size) {
+                  <option [ngValue]="size">{{ size }}</option>
+                }
+              </select>
+            </label>
+            <button type="button" class="page-btn" (click)="goToPage(safePage - 1)" [disabled]="safePage <= 1">‹ Précédent</button>
+            <span class="page-indicator">Page {{ safePage }} / {{ totalPages }}</span>
+            <button type="button" class="page-btn" (click)="goToPage(safePage + 1)" [disabled]="safePage >= totalPages">Suivant ›</button>
+          </div>
+        </div>
+
+        @for (candidature of paginatedCandidatures; track candidature.id) {
           <div class="candidature-card">
 
             <div class="candidate-header">
@@ -103,10 +121,10 @@
                 <h3>{{ candidature.firstName }} {{ candidature.lastName }}</h3>
                 <span class="candidate-email">{{ candidature.email }}</span>
                 @if (candidature.phone) {
-                  <span class="candidate-phone">📞 {{ candidature.phone }}</span>
+                  <span class="candidate-phone">Tél. {{ candidature.phone }}</span>
                 }
                 @if (candidature.cinOrPassport) {
-                  <span class="candidate-phone">🪪 {{ candidature.cinOrPassport }}</span>
+                  <span class="candidate-phone">CIN / Passeport : {{ candidature.cinOrPassport }}</span>
                 }
               </div>
 
@@ -159,7 +177,7 @@
                     type="button"
                     class="btn-dossier"
                     (click)="openDocument(candidature.studentProfileId, candidature.firstName + ' ' + candidature.lastName)">
-                    📄 Consulter le PDF
+                    Consulter le PDF
                   </button>
                 } @else {
                   <span class="no-doc">Aucun document joint</span>
@@ -256,7 +274,7 @@
     <div class="modal-content" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3>Dossier de candidature : {{ previewStudentName }}</h3>
-        <button type="button" class="close-btn" (click)="closePreview()">✕</button>
+        <button type="button" class="close-btn" (click)="closePreview()">×</button>
       </div>
       <div class="modal-body">
         @if (previewPdfUrl) {

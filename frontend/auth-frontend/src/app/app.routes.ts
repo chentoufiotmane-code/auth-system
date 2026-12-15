@@ -6,6 +6,7 @@ import {CandidatureComponent} from './features/candidature/candidature.component
 import {authGuard} from './core/auth/auth.guard';
 import {roleGuard} from './core/auth/role.guard';
 import {AdminComponent} from './features/admin/admin.component';
+import {AdminStatsComponent} from './features/admin/stats/admin-stats.component';
 import {ProfessorsComponent} from './features/super-admin/professors/professors.component';
 import {ProfessorComponent} from './features/professor/professor.component';
 
@@ -31,6 +32,12 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
+    component: AdminStatsComponent,
+    canActivate: [roleGuard],
+    data: { roles: ['ADMIN'] }
+  },
+  {
+    path: 'admin/candidatures',
     component: AdminComponent,
     canActivate: [roleGuard],
     data: { roles: ['ADMIN'] }

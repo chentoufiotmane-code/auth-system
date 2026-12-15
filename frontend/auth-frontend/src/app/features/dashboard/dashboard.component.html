@@ -7,7 +7,6 @@
     <!-- AUTHENTICATION CARD -->
     <article class="card">
       <div class="card-top">
-        <span class="icon">🔐</span>
         <span class="status-pill success">Connecté</span>
       </div>
       <h2>Session Keycloak</h2>
@@ -20,7 +19,6 @@
     <!-- PROFILE STATUS CARD -->
     <article class="card">
       <div class="card-top">
-        <span class="icon">🎓</span>
         <span class="status-pill" [class.success]="isProfileComplete" [class.warning]="!isProfileComplete">
           {{ isProfileComplete ? 'Profil Complet' : 'Profil Incomplet' }}
         </span>
@@ -42,7 +40,6 @@
     <!-- CANDIDATURE STATUS CARD -->
     <article class="card">
       <div class="card-top">
-        <span class="icon">📝</span>
         <span class="status-pill" [class.success]="!!candidature" [class.neutral]="!candidature">
           {{ candidature ? 'Candidature Soumise' : 'Non Soumise' }}
         </span>
@@ -64,14 +61,16 @@
     <!-- ADMIN CARD (IF ADMIN) -->
     <article class="card" *ngIf="auth.hasRole('ADMIN')">
       <div class="card-top">
-        <span class="icon">🛡️</span>
         <span class="status-pill admin">Espace Admin</span>
       </div>
       <h2>Gestion Universitaire</h2>
       <p>Accédez au portail de gestion des candidatures, des dossiers PDF et des statuts d'admission.</p>
       <div class="card-footer">
         <a routerLink="/admin" class="card-link admin-link">
-          Ouvrir le panneau admin →
+          Voir les statistiques →
+        </a>
+        <a routerLink="/admin/candidatures" class="card-link admin-link" style="margin-top:8px; display:inline-block;">
+          Gérer les candidatures →
         </a>
       </div>
     </article>

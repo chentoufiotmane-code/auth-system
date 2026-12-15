@@ -2,7 +2,6 @@
   <div class="profile-container">
 
     <header class="page-header">
-      <div class="header-icon">🎓</div>
       <div>
         <h1>Student Profile</h1>
         <p>Complete your personal and academic information.</p>
@@ -17,7 +16,6 @@
 
       <!-- PROFILE ALREADY CONFIRMED / LOCKED -->
       <section *ngIf="profileFinalized" class="locked-panel">
-        <div class="locked-icon">🔒</div>
         <h2>Votre profil est confirmé</h2>
 
         <p>
@@ -48,7 +46,7 @@
           [class.completed]="currentStep > step.number">
 
           <span class="wizard-step-number">
-            <ng-container *ngIf="currentStep > step.number">✓</ng-container>
+            <ng-container *ngIf="currentStep > step.number">Terminé</ng-container>
             <ng-container *ngIf="currentStep <= step.number">
               {{ step.number }}
             </ng-container>
@@ -609,7 +607,7 @@
         </div>
 
         <p class="finalize-note">
-          ⚠️ Une fois confirmé, votre profil ne pourra plus être modifié.
+          Une fois confirmé, votre profil ne pourra plus être modifié.
         </p>
       </section>
 
@@ -627,8 +625,6 @@
           aria-modal="true"
           aria-labelledby="finalize-title"
           (click)="$event.stopPropagation()">
-
-          <div class="modal-icon">🔒</div>
 
           <h2 id="finalize-title">Confirmer votre profil ?</h2>
 

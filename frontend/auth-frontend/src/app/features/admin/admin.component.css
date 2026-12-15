@@ -859,3 +859,25 @@
   background: #fee2e2;
   color: #b91c1c;
 }
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: #475569;
+}
+.pagination-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.page-size-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b; }
+.page-size-label select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 8px; font-size: 12px; background: white; }
+.page-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.page-btn:hover:not(:disabled) { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
+.page-btn:disabled { opacity: .45; cursor: default; }
+.page-indicator { font-size: 12px; font-weight: 600; color: #334155; min-width: 90px; text-align: center; }
+@media (max-width: 700px) { .pagination-bar { flex-direction: column; align-items: flex-start; } }

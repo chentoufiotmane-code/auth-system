@@ -15,7 +15,6 @@ import { InstanceConfigService } from './services/instance-config.service';
   template: `
     <header class="navbar">
       <a routerLink="/" class="brand">
-        <span class="brand-icon">🎓</span>
         <span class="brand-text">
           <strong>Candidature Universitaire</strong>
           <small>{{ instance.config().label }} · {{ instance.config().academicYear }}</small>
