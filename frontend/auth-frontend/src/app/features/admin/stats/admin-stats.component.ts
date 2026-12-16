@@ -19,6 +19,7 @@ export class AdminStatsComponent implements OnInit {
   loading = true;
   errorMessage = '';
   exportingFiliereId: number | null = null;
+  exportingBundleFiliereId: number | null = null;
 
   candidatures: AdminCandidature[] = [];
   filiereStats: FiliereCandidatureStats[] = [];
@@ -81,6 +82,28 @@ export class AdminStatsComponent implements OnInit {
       error: () => {
         this.exportingFiliereId = null;
         this.errorMessage = 'Impossible de télécharger la liste de cette filière.';
+      }
+    });
+  }
+
+  /** Download the Excel list AND all uploaded PDF dossiers for one filière. */
+  downloadFiliereBundle(stat: FiliereCandidatureStats): void {
+    this.exportingBundleFiliereId = stat.filiereId;
+    this.errorMessage = '';
+
+    this.candidatureService.exportFiliereBundle(stat.filiereId).subscribe({
+      next: (blob) => {
+        const safeName = stat.filiereName.replace(/[^\p{L}\p{N}_-]+/gu, '_');
+        this.saveBlob(
+          blob,
+          `candidats-${safeName}-${this.instance.config().academicYear}-avec-dossiers.zip`
+        );
+        this.exportingBundleFiliereId = null;
+      },
+      error: () => {
+        this.exportingBundleFiliereId = null;
+        this.errorMessage =
+          'Impossible de télécharger la liste et les dossiers de cette filière.';
       }
     });
   }

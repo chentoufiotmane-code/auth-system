@@ -1,6 +1,7 @@
 package com.authplatform.authservice.condidature;
 
 import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
+import com.authplatform.authservice.condidature.dto.CandidatureBundleExport;
 import com.authplatform.authservice.condidature.dto.CandidatureChoixResponse;
 import com.authplatform.authservice.condidature.dto.CandidatureRequest;
 import com.authplatform.authservice.condidature.dto.CandidatureResponse;
@@ -265,6 +266,43 @@ public class CandidatureService {
                 + instanceConfig.academicYear() + ".xlsx";
 
         return new ExcelExport(fileName, content);
+    }
+
+    // ADMIN: DOWNLOAD THE EXCEL LIST AND ALL PDF DOSSIERS OF ONE FILIERE
+    public CandidatureBundleExport exportFiliereBundle(Long filiereId) {
+        ExcelExport excel = exportFiliereCandidates(filiereId);
+
+        Filiere filiere = filiereRepository.findById(filiereId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Filière introuvable : " + filiereId
+                ));
+
+        Map<String, byte[]> documents = new LinkedHashMap<>();
+        for (Candidature candidature
+                : candidatureRepository.findAllByFiliereId(filiereId)) {
+
+            AdminCandidatureResponse response = toAdminResponse(candidature);
+            if (!response.hasDocument()) {
+                continue;
+            }
+
+            String documentPath = CandidatureExcelExporter.documentFileName(response);
+            StudentProfile student = candidature.getStudentProfile();
+            if (student != null
+                    && student.getDocumentData() != null
+                    && student.getDocumentData().length > 0) {
+                documents.putIfAbsent(documentPath, student.getDocumentData());
+            }
+        }
+
+        String zipName = excel.fileName().replaceFirst("\\.xlsx$", "") + "-avec-dossiers.zip";
+
+        return new CandidatureBundleExport(
+                zipName,
+                CandidatureBundleExporter.generate(
+                        excel.fileName(), excel.content(), documents)
+        );
     }
 
     // ADMIN: GET ALL CANDIDATURES (EVERY FORMATION TYPE, SHARED DATABASE)

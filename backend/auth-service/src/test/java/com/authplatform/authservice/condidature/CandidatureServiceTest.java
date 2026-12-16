@@ -23,6 +23,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.ByteArrayInputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -428,6 +430,54 @@ class CandidatureServiceTest {
                     .getStringCellValue().split("   \\|")[0]
                     .replace("Filière : ", ""));
         }
+    }
+
+    @Test
+    @DisplayName("Bundle export should contain the Excel file and the uploaded PDF dossier")
+    void testExportFiliereBundle_ContainsExcelAndPdf() throws Exception {
+        stubInstance(FormationType.INITIALE);
+
+        Candidature candidature = new Candidature();
+        candidature.setStudentProfile(completeProfile);
+        candidature.setAcademicYear("2025-2026");
+        candidature.setFormationType(FormationType.INITIALE);
+        candidature.setFinalized(true);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                candidature, "createdAt", LocalDateTime.of(2025, 9, 1, 10, 30));
+
+        FormationCandidature formation = new FormationCandidature();
+        formation.setFormationType(FormationType.INITIALE);
+        CandidatureChoix choice = new CandidatureChoix();
+        choice.setFiliere(filiereInitialeOne);
+        choice.setOrdre(1);
+        formation.addChoix(choice);
+        candidature.addFormation(formation);
+
+        when(filiereRepository.findById(10L)).thenReturn(Optional.of(filiereInitialeOne));
+        when(candidatureRepository.findAllByFiliereId(10L))
+                .thenReturn(List.of(candidature));
+
+        var export = candidatureService.exportFiliereBundle(10L);
+
+        assertTrue(export.fileName().endsWith("-avec-dossiers.zip"));
+
+        boolean hasExcel = false;
+        boolean hasPdf = false;
+        try (ZipInputStream zip =
+                     new ZipInputStream(new ByteArrayInputStream(export.content()))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                if (entry.getName().endsWith(".xlsx")) {
+                    hasExcel = zip.readAllBytes().length > 0;
+                }
+                if (entry.getName().equals("dossiers/Benali_Ahmed_1.pdf")) {
+                    hasPdf = true;
+                    assertArrayEquals(new byte[]{1, 2, 3}, zip.readAllBytes());
+                }
+            }
+        }
+        assertTrue(hasExcel, "Excel file should be in the zip");
+        assertTrue(hasPdf, "PDF dossier should be in the zip");
     }
 
     @Test

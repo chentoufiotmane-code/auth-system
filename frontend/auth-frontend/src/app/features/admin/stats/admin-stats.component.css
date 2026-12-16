@@ -303,3 +303,6 @@
 }
 .stat-download:hover:not(:disabled) { background: #e0e7ff; }
 .stat-download:disabled { opacity: .55; cursor: default; }
+
+.stat-download.bundle-btn { color: #047857; border-color: #a7f3d0; }
+.stat-download.bundle-btn:hover:not(:disabled) { background: #d1fae5; }

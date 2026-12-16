@@ -87,8 +87,9 @@ L'URL Admin API utilisée par le backend est interne au réseau Docker
 - **Admin** (`/admin`) : vue globale de toutes les candidatures, quel que soit
   le type de formation. Le panneau « Candidats par filière » affiche le nombre
   de candidats distincts par filière (y compris les filières sans candidature)
-  et permet de télécharger la liste des candidats au format Excel.
-  `/admin/candidatures` liste les dossiers et propose les mêmes exports.
+  et permet de télécharger la liste des candidats au format Excel, seule ou
+  dans une archive ZIP avec les dossiers PDF joints. `/admin/candidatures`
+  liste les dossiers et propose les mêmes exports.
 
 Le mot de passe temporaire est affiché une seule fois : le professeur doit le
 changer à sa première connexion (`UPDATE_PASSWORD`).
@@ -99,9 +100,10 @@ changer à sa première connexion (`UPDATE_PASSWORD`).
   - ne liste que les candidatures contenant au moins un vœu dans ses filières ;
   - **seuls les vœux de ses filières sont renvoyés** : les autres choix de
     l'étudiant ne sont ni affichés ni transmis par l'API ;
-  - chaque filière affectée propose un bouton de téléchargement Excel de la
-    liste des candidats ; le traitement et la communication des résultats se
-    font hors plateforme ;
+  - chaque filière affectée propose deux exports : la liste Excel seule, ou
+    une archive ZIP contenant l'Excel et le dossier PDF de chaque candidat
+    (colonne « Dossier » dans l'Excel). Le traitement et la communication des
+    résultats se font hors plateforme ;
   - le dossier PDF de l'étudiant n'est accessible que si l'étudiant a une
     candidature dans le périmètre du professeur.
 
@@ -119,9 +121,17 @@ récépissé PDF.
 ## 3. Traitement des candidatures
 
 La plateforme n'enregistre aucune décision : elle ne gère que les candidatures
-et leur export. Les professeurs téléchargent la liste Excel de leurs filières,
-traitent les dossiers et communiquent la liste retenue pour les épreuves écrites
-en dehors de la plateforme.
+et leur export. Les professeurs téléchargent la liste Excel de leurs filières
+(ou l'archive ZIP avec les dossiers PDF), traitent les dossiers et communiquent
+la liste retenue pour les épreuves écrites en dehors de la plateforme.
+
+L'archive ZIP contient :
+
+- `candidats-<filière>-<année>.xlsx` : la liste des candidats ;
+- `dossiers/<nom>_<prénom>_<id>.pdf` : un dossier par candidat ayant téléversé
+  un PDF. La colonne « Dossier » de l'Excel indique le chemin exact du PDF,
+  ou « Aucun » si l'étudiant n'a pas joint de document. Les dossiers sont ainsi
+  consultables hors ligne, sans revenir dans l'application.
 
 Au démarrage, les anciennes colonnes de décision (`status`, `decided_at`,
 `decided_by_professor_id`, `rejection_reason`) sont supprimées de la base si
@@ -140,6 +150,7 @@ GET    /api/super-admin/filieres
 GET    /api/admin/candidatures
 GET    /api/admin/candidatures/stats/filieres
 GET    /api/admin/candidatures/export/{filiereId}
+GET    /api/admin/candidatures/export/{filiereId}/avec-dossiers
 GET    /api/admin/candidatures/document/{studentId}
 ```
 
@@ -149,6 +160,7 @@ Professeur (`PROFESSEUR`) :
 GET   /api/professeur/mes-filieres
 GET   /api/professeur/candidatures
 GET   /api/professeur/candidatures/export/{filiereId}
+GET   /api/professeur/candidatures/export/{filiereId}/avec-dossiers
 GET   /api/professeur/candidatures/document/{studentId}
 ```
 

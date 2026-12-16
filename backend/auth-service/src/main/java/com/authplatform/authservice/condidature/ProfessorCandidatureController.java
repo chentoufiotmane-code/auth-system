@@ -1,6 +1,7 @@
 package com.authplatform.authservice.condidature;
 
 import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
+import com.authplatform.authservice.condidature.dto.CandidatureBundleExport;
 import com.authplatform.authservice.condidature.dto.ExcelExport;
 import com.authplatform.authservice.filiere.dto.FiliereResponse;
 import com.authplatform.authservice.student.StudentProfile;
@@ -20,6 +21,8 @@ public class ProfessorCandidatureController {
 
     private static final MediaType EXCEL_TYPE = MediaType.parseMediaType(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+    private static final MediaType ZIP_TYPE = MediaType.parseMediaType("application/zip");
 
     private final ProfessorCandidatureService professorCandidatureService;
 
@@ -52,6 +55,30 @@ public class ProfessorCandidatureController {
 
         return ResponseEntity.ok()
                 .contentType(EXCEL_TYPE)
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(export.fileName())
+                                .build()
+                                .toString()
+                )
+                .body(export.content());
+    }
+
+    // DOWNLOAD THE EXCEL LIST AND ALL PDF DOSSIERS OF ONE OF THE PROFESSOR'S FILIERES
+    @GetMapping("/candidatures/export/{filiereId}/avec-dossiers")
+    public ResponseEntity<byte[]> exportFiliereBundle(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long filiereId) {
+
+        CandidatureBundleExport export =
+                professorCandidatureService.exportFiliereBundle(
+                        jwt.getSubject(),
+                        filiereId
+                );
+
+        return ResponseEntity.ok()
+                .contentType(ZIP_TYPE)
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()

@@ -1,6 +1,7 @@
 package com.authplatform.authservice.condidature;
 
 import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
+import com.authplatform.authservice.condidature.dto.CandidatureBundleExport;
 import com.authplatform.authservice.condidature.dto.ExcelExport;
 import com.authplatform.authservice.condidature.dto.FiliereCandidatureStats;
 import com.authplatform.authservice.student.StudentProfile;
@@ -18,6 +19,8 @@ public class AdminCandidatureController {
 
     private static final MediaType EXCEL_TYPE = MediaType.parseMediaType(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+    private static final MediaType ZIP_TYPE = MediaType.parseMediaType("application/zip");
 
     private final CandidatureService candidatureService;
 
@@ -45,6 +48,26 @@ public class AdminCandidatureController {
 
         return ResponseEntity.ok()
                 .contentType(EXCEL_TYPE)
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(export.fileName())
+                                .build()
+                                .toString()
+                )
+                .body(export.content());
+    }
+
+    // DOWNLOAD THE EXCEL LIST AND ALL PDF DOSSIERS OF A FILIERE (.zip)
+    @GetMapping("/export/{filiereId}/avec-dossiers")
+    public ResponseEntity<byte[]> exportFiliereBundle(
+            @PathVariable Long filiereId) {
+
+        CandidatureBundleExport export =
+                candidatureService.exportFiliereBundle(filiereId);
+
+        return ResponseEntity.ok()
+                .contentType(ZIP_TYPE)
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()

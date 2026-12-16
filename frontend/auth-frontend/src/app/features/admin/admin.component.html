@@ -27,7 +27,7 @@
       <div class="stats-header">
         <div>
           <h2>Listes des candidats par filière</h2>
-          <p>Le traitement des candidatures se fait hors plateforme : téléchargez la liste Excel de chaque filière.</p>
+          <p>Le traitement des candidatures se fait hors plateforme : téléchargez la liste Excel de chaque filière, avec ou sans les dossiers PDF joints.</p>
         </div>
       </div>
       <div class="filieres-download-list">
@@ -38,7 +38,14 @@
             class="btn-dossier"
             [disabled]="exportingFiliereId === filiere.id"
             (click)="downloadFiliereCandidates(filiere.id, filiere.name)">
-            {{ exportingFiliereId === filiere.id ? 'Téléchargement...' : 'Télécharger la liste Excel' }}
+            {{ exportingFiliereId === filiere.id ? '...' : 'Excel' }}
+          </button>
+          <button
+            type="button"
+            class="btn-dossier bundle-btn"
+            [disabled]="exportingBundleFiliereId === filiere.id"
+            (click)="downloadFiliereBundle(filiere.id, filiere.name)">
+            {{ exportingBundleFiliereId === filiere.id ? '...' : 'Excel + dossiers PDF (ZIP)' }}
           </button>
         </div>
       </div>

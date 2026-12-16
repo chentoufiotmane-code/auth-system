@@ -23,7 +23,14 @@
             class="filiere-download-btn"
             [disabled]="exportingFiliereId === filiere.id"
             (click)="downloadFiliereCandidates(filiere)">
-            {{ exportingFiliereId === filiere.id ? '...' : 'Télécharger la liste Excel' }}
+            {{ exportingFiliereId === filiere.id ? '...' : 'Excel' }}
+          </button>
+          <button
+            type="button"
+            class="filiere-download-btn bundle-btn"
+            [disabled]="exportingBundleFiliereId === filiere.id"
+            (click)="downloadFiliereBundle(filiere)">
+            {{ exportingBundleFiliereId === filiere.id ? '...' : 'Excel + dossiers PDF (ZIP)' }}
           </button>
         </span>
       }

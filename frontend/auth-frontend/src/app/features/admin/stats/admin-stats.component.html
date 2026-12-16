@@ -80,7 +80,14 @@
             class="btn-dossier stat-download"
             [disabled]="exportingFiliereId === stat.filiereId"
             (click)="downloadFiliereCandidates(stat)">
-            {{ exportingFiliereId === stat.filiereId ? 'Téléchargement...' : 'Télécharger la liste Excel' }}
+            {{ exportingFiliereId === stat.filiereId ? '...' : 'Excel' }}
+          </button>
+          <button
+            type="button"
+            class="btn-dossier stat-download bundle-btn"
+            [disabled]="exportingBundleFiliereId === stat.filiereId"
+            (click)="downloadFiliereBundle(stat)">
+            {{ exportingBundleFiliereId === stat.filiereId ? '...' : 'Excel + dossiers PDF (ZIP)' }}
           </button>
         </div>
       </div>

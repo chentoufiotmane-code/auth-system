@@ -622,3 +622,6 @@
 .filiere-download-name { font-size: 13px; font-weight: 600; color: #334155; }
 .filiere-download-item .btn-dossier:disabled { opacity: .5; cursor: default; }
 @media (max-width: 700px) { .filiere-download-item { min-width: 100%; } }
+
+.filiere-download-item .bundle-btn, .stat-download.bundle-btn { color: #047857; border-color: #a7f3d0; }
+.filiere-download-item .bundle-btn:hover:not(:disabled), .stat-download.bundle-btn:hover:not(:disabled) { background: #d1fae5; }

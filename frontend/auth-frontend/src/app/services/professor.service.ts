@@ -80,6 +80,14 @@ export class ProfessorService {
     );
   }
 
+  /** ZIP: Excel list + PDF dossier of every candidate of a filière. */
+  exportFiliereBundle(filiereId: number): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/api/professeur/candidatures/export/${filiereId}/avec-dossiers`,
+      { responseType: 'blob' }
+    );
+  }
+
   getStudentDocument(studentId: number): Observable<Blob> {
     return this.http.get(
       `${this.baseUrl}/api/professeur/candidatures/document/${studentId}`,

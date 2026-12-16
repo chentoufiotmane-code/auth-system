@@ -509,3 +509,6 @@
 }
 .filiere-download-btn:hover:not(:disabled) { background: #e0e7ff; }
 .filiere-download-btn:disabled { opacity: .5; cursor: default; }
+
+.filiere-download-btn.bundle-btn { color: #047857; border-color: #a7f3d0; }
+.filiere-download-btn.bundle-btn:hover:not(:disabled) { background: #d1fae5; }

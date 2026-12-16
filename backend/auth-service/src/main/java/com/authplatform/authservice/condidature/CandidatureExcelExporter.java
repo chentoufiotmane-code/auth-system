@@ -124,7 +124,9 @@ public final class CandidatureExcelExporter {
                                 ? DATE_TIME_FORMATTER.format(candidature.createdAt())
                                 : "");
                 setText(row.createCell(column), cellStyle,
-                        candidature.hasDocument() ? "Oui" : "Non");
+                        candidature.hasDocument()
+                                ? documentFileName(candidature)
+                                : "Aucun");
             }
 
             if (rowIndex > 4) {
@@ -147,6 +149,27 @@ public final class CandidatureExcelExporter {
                     "Impossible de générer la liste des candidats au format Excel.",
                     exception);
         }
+    }
+
+    /**
+     * Path of the PDF inside the Excel + PDF bundle. The Excel column shows
+     * this path so the professor can match a row with its document directly.
+     */
+    public static String documentFileName(AdminCandidatureResponse candidature) {
+        if (!candidature.hasDocument()) {
+            return null;
+        }
+        return "dossiers/"
+                + sanitize(candidature.lastName()) + "_"
+                + sanitize(candidature.firstName()) + "_"
+                + candidature.studentProfileId() + ".pdf";
+    }
+
+    private static String sanitize(String value) {
+        if (value == null || value.isBlank()) {
+            return "candidat";
+        }
+        return value.replaceAll("[^\\p{L}\\p{N}_-]+", "_");
     }
 
     private static CellStyle titleStyle(Workbook workbook) {

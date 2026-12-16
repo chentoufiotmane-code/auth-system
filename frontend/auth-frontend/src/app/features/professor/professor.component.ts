@@ -26,6 +26,7 @@ export class ProfessorComponent implements OnInit {
   errorMessage = '';
   successMessage = '';
   exportingFiliereId: number | null = null;
+  exportingBundleFiliereId: number | null = null;
 
   myFilieres: ProfessorFiliere[] = [];
   private myFiliereIds = new Set<number>();
@@ -184,6 +185,31 @@ export class ProfessorComponent implements OnInit {
         this.errorMessage = this.readError(
           err,
           'Impossible de télécharger la liste de cette filière.'
+        );
+      },
+    });
+  }
+
+  /** Download the Excel list AND all uploaded PDF dossiers for one filière. */
+  downloadFiliereBundle(filiere: ProfessorFiliere): void {
+    this.exportingBundleFiliereId = filiere.id;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.professorService.exportFiliereBundle(filiere.id).subscribe({
+      next: (blob) => {
+        const safeName = filiere.name.replace(/[^\p{L}\p{N}_-]+/gu, '_');
+        const year = this.candidatures[0]?.academicYear ?? '';
+        this.saveBlob(blob, `candidats-${safeName}-${year}-avec-dossiers.zip`);
+        this.exportingBundleFiliereId = null;
+        this.successMessage =
+          `Liste et dossiers PDF de ${filiere.name} téléchargés.`;
+      },
+      error: (err: HttpErrorResponse) => {
+        this.exportingBundleFiliereId = null;
+        this.errorMessage = this.readError(
+          err,
+          'Impossible de télécharger la liste et les dossiers de cette filière.'
         );
       },
     });

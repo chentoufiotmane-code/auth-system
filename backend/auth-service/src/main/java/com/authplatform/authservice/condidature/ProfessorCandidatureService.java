@@ -1,6 +1,7 @@
 package com.authplatform.authservice.condidature;
 
 import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
+import com.authplatform.authservice.condidature.dto.CandidatureBundleExport;
 import com.authplatform.authservice.condidature.dto.ExcelExport;
 import com.authplatform.authservice.condidature.repository.CandidatureRepository;
 import com.authplatform.authservice.filiere.Filiere;
@@ -74,6 +75,20 @@ public class ProfessorCandidatureService {
         }
 
         return candidatureService.exportFiliereCandidates(filiereId);
+    }
+
+    // DOWNLOAD THE EXCEL LIST AND ALL PDF DOSSIERS OF ONE OF THE PROFESSOR'S FILIERES
+    public CandidatureBundleExport exportFiliereBundle(String keycloakId, Long filiereId) {
+        Set<Long> filiereIds = professorService.getFiliereIds(keycloakId);
+
+        if (!filiereIds.contains(filiereId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Vous ne pouvez pas exporter la liste de cette filière."
+            );
+        }
+
+        return candidatureService.exportFiliereBundle(filiereId);
     }
 
     public StudentProfile getCandidateDocument(String keycloakId, Long studentProfileId) {
