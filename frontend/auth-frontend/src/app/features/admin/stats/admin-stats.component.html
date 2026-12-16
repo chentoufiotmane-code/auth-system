@@ -27,16 +27,12 @@
         <span class="metric-label">Total Candidatures</span>
       </div>
       <div class="metric-card">
-        <span class="metric-num">{{ countUnderReview }}</span>
-        <span class="metric-label">En examen</span>
+        <span class="metric-num">{{ totalFiliereCandidates }}</span>
+        <span class="metric-label">Vœux exprimés</span>
       </div>
       <div class="metric-card">
-        <span class="metric-num">{{ countAccepted }}</span>
-        <span class="metric-label">Admis / Retenus</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-num">{{ countRejected }}</span>
-        <span class="metric-label">Refusés</span>
+        <span class="metric-num">{{ filiereStats.length }}</span>
+        <span class="metric-label">Filières</span>
       </div>
     </div>
 
@@ -45,7 +41,7 @@
       <div class="stats-header">
         <div>
           <h2>Candidats par filière</h2>
-          <p>Vue globale des candidatures, toutes formations confondues.</p>
+          <p>Vue globale des candidatures, toutes formations confondues. Téléchargez la liste Excel de chaque filière pour le traitement hors plateforme.</p>
         </div>
         <div class="stats-summary">
           <span><strong>{{ filiereStats.length }}</strong> filières</span>
@@ -79,11 +75,13 @@
                  [style.width.%]="stat.totalCandidates * 100 / maxFiliereCandidates"></div>
           </div>
 
-          <div class="stat-card-breakdown">
-            <span class="stat-chip stat-review">{{ stat.underReview }} en examen</span>
-            <span class="stat-chip stat-accepted">{{ stat.accepted }} admis</span>
-            <span class="stat-chip stat-rejected">{{ stat.rejected }} refusés</span>
-          </div>
+          <button
+            type="button"
+            class="btn-dossier stat-download"
+            [disabled]="exportingFiliereId === stat.filiereId"
+            (click)="downloadFiliereCandidates(stat)">
+            {{ exportingFiliereId === stat.filiereId ? 'Téléchargement...' : 'Télécharger la liste Excel' }}
+          </button>
         </div>
       </div>
     </div>

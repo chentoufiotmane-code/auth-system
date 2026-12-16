@@ -66,4 +66,18 @@ public interface CandidatureRepository
             @Param("studentProfileId") Long studentProfileId,
             @Param("filiereIds") Collection<Long> filiereIds
     );
+
+    /**
+     * Candidatures containing a choice for one specific filière. Used to build
+     * the downloadable candidate list of that filière.
+     */
+    @Query("""
+            select distinct c
+            from Candidature c
+            join c.formations f
+            join f.choix ch
+            where ch.filiere.id = :filiereId
+            order by c.createdAt desc
+            """)
+    List<Candidature> findAllByFiliereId(@Param("filiereId") Long filiereId);
 }

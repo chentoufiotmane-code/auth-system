@@ -278,30 +278,4 @@ export class CandidatureComponent implements OnInit {
     // Once a candidature is confirmed, the choices are final and locked.
     return false;
   }
-
-  getStatusBadgeClass(status: string): string {
-    switch (status) {
-      case 'UNDER_REVIEW':
-        return 'badge-review';
-      case 'ACCEPTED':
-        return 'badge-accepted';
-      case 'REJECTED':
-        return 'badge-rejected';
-      default:
-        return 'badge-default';
-    }
-  }
-
-  getStatusLabel(status: string): string {
-    switch (status) {
-      case 'UNDER_REVIEW':
-        return 'En cours d\'examen';
-      case 'ACCEPTED':
-        return 'Candidature Retenue / Admis';
-      case 'REJECTED':
-        return 'Non Retenu';
-      default:
-        return status;
-    }
-  }
 }

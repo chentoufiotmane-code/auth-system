@@ -1,15 +1,11 @@
 package com.authplatform.authservice.condidature;
 
-import com.authplatform.authservice.condidature.entity.CandidatureStatus;
+import com.authplatform.authservice.condidature.dto.ExcelExport;
 import com.authplatform.authservice.condidature.entity.FormationType;
-import com.authplatform.authservice.condidature.repository.CandidatureChoixRepository;
 import com.authplatform.authservice.condidature.repository.CandidatureRepository;
-import com.authplatform.authservice.condidature.repository.FormationCandidatureRepository;
 import com.authplatform.authservice.filiere.Filiere;
 import com.authplatform.authservice.professor.ProfessorProfile;
 import com.authplatform.authservice.professor.ProfessorService;
-import com.authplatform.authservice.condidature.entity.CandidatureChoix;
-import com.authplatform.authservice.condidature.entity.FormationCandidature;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,11 +16,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Optional;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.*;
 
@@ -39,12 +34,6 @@ class ProfessorCandidatureServiceTest {
 
     @Mock
     private CandidatureRepository candidatureRepository;
-
-    @Mock
-    private CandidatureChoixRepository candidatureChoixRepository;
-
-    @Mock
-    private FormationCandidatureRepository formationCandidatureRepository;
 
     @InjectMocks
     private ProfessorCandidatureService professorCandidatureService;
@@ -68,55 +57,11 @@ class ProfessorCandidatureServiceTest {
     }
 
     @Test
-    @DisplayName("A professor cannot decide for a filière outside their scope")
-    void updateChoiceStatus_ForeignFiliere_Forbidden() {
-        CandidatureChoix choix = choixOf(foreignFiliere, CandidatureStatus.UNDER_REVIEW);
-
-        when(professorService.requireActiveProfessor("prof-1")).thenReturn(professor);
-        when(candidatureChoixRepository.findById(1L)).thenReturn(Optional.of(choix));
-
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
-                () -> professorCandidatureService.updateChoiceStatus(
-                        "prof-1", 1L, CandidatureStatus.ACCEPTED, null)
-        );
-
-        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
-        verify(candidatureChoixRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("A decision updates the choice and derives the overall formation status")
-    void updateChoiceStatus_OwnFiliere_UpdatesDerivedStatus() {
-        FormationCandidature formation = new FormationCandidature();
-        formation.setFormationType(FormationType.INITIALE);
-        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
-
-        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.UNDER_REVIEW);
-        formation.addChoix(choix);
-
-        when(professorService.requireActiveProfessor("prof-1")).thenReturn(professor);
-        when(candidatureChoixRepository.findById(1L)).thenReturn(Optional.of(choix));
-        when(candidatureChoixRepository.save(choix)).thenReturn(choix);
-        when(candidatureService.toChoiceResponse(choix))
-                .thenReturn(null);
-
-        professorCandidatureService.updateChoiceStatus(
-                "prof-1", 1L, CandidatureStatus.ACCEPTED, null);
-
-        assertEquals(CandidatureStatus.ACCEPTED, choix.getStatus());
-        assertEquals(professor, choix.getDecidedBy());
-        assertNotNull(choix.getDecidedAt());
-        assertEquals(CandidatureStatus.ACCEPTED, formation.getStatus());
-        verify(formationCandidatureRepository).save(formation);
-    }
-
-    @Test
     @DisplayName("A professor without filières sees no candidature")
     void getMyCandidatures_NoFilieres_ReturnsEmpty() {
         when(professorService.getFiliereIds("prof-1")).thenReturn(Set.of());
         when(candidatureService.getCandidaturesForFiliereIds(Set.of()))
-                .thenReturn(java.util.List.of());
+                .thenReturn(List.of());
 
         var result = professorCandidatureService.getMyCandidatures("prof-1");
 
@@ -126,62 +71,52 @@ class ProfessorCandidatureServiceTest {
     }
 
     @Test
-    @DisplayName("Rejecting a choice without a reason is refused")
-    void updateChoiceStatus_RejectWithoutReason_ThrowsBadRequest() {
-        FormationCandidature formation = new FormationCandidature();
-        formation.setFormationType(FormationType.INITIALE);
-        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
-
-        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.UNDER_REVIEW);
-        formation.addChoix(choix);
-
-        when(professorService.requireActiveProfessor("prof-1")).thenReturn(professor);
-        when(candidatureChoixRepository.findById(1L)).thenReturn(Optional.of(choix));
+    @DisplayName("A professor cannot export the list of a filière outside their scope")
+    void exportFiliereCandidates_ForeignFiliere_Forbidden() {
+        when(professorService.getFiliereIds("prof-1"))
+                .thenReturn(Set.of(ownedFiliere.getId()));
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> professorCandidatureService.updateChoiceStatus(
-                        "prof-1", 1L, CandidatureStatus.REJECTED, "   ")
+                () -> professorCandidatureService.exportFiliereCandidates(
+                        "prof-1", foreignFiliere.getId())
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        verify(candidatureChoixRepository, never()).save(any());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+        verify(candidatureService, never()).exportFiliereCandidates(any());
     }
 
     @Test
-    @DisplayName("A rejection stores its reason and a later accept clears it")
-    void updateChoiceStatus_RejectThenAccept_ManagesReason() {
-        FormationCandidature formation = new FormationCandidature();
-        formation.setFormationType(FormationType.INITIALE);
-        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
+    @DisplayName("A professor can export the candidate list of one of their filières")
+    void exportFiliereCandidates_OwnFiliere_Delegates() {
+        ExcelExport export = new ExcelExport("candidats.xlsx", new byte[]{1, 2, 3});
+        when(professorService.getFiliereIds("prof-1"))
+                .thenReturn(Set.of(ownedFiliere.getId()));
+        when(candidatureService.exportFiliereCandidates(ownedFiliere.getId()))
+                .thenReturn(export);
 
-        CandidatureChoix choix = choixOf(ownedFiliere, CandidatureStatus.UNDER_REVIEW);
-        formation.addChoix(choix);
+        var result = professorCandidatureService.exportFiliereCandidates(
+                "prof-1", ownedFiliere.getId());
 
-        when(professorService.requireActiveProfessor("prof-1")).thenReturn(professor);
-        when(candidatureChoixRepository.findById(1L)).thenReturn(Optional.of(choix));
-        when(candidatureChoixRepository.save(choix)).thenReturn(choix);
-        when(candidatureService.toChoiceResponse(choix)).thenReturn(null);
-
-        professorCandidatureService.updateChoiceStatus(
-                "prof-1", 1L, CandidatureStatus.REJECTED, "  Dossier incomplet  ");
-
-        assertEquals(CandidatureStatus.REJECTED, choix.getStatus());
-        assertEquals("Dossier incomplet", choix.getRejectionReason());
-
-        professorCandidatureService.updateChoiceStatus(
-                "prof-1", 1L, CandidatureStatus.ACCEPTED, null);
-
-        assertEquals(CandidatureStatus.ACCEPTED, choix.getStatus());
-        assertNull(choix.getRejectionReason());
+        assertSame(export, result);
+        verify(candidatureService).exportFiliereCandidates(ownedFiliere.getId());
     }
 
-    private CandidatureChoix choixOf(Filiere filiere, CandidatureStatus status) {
-        CandidatureChoix choix = new CandidatureChoix();
-        choix.setFiliere(filiere);
-        choix.setOrdre(1);
-        choix.setStatus(status);
-        org.springframework.test.util.ReflectionTestUtils.setField(choix, "id", 1L);
-        return choix;
+    @Test
+    @DisplayName("A professor cannot open a dossier outside their scope")
+    void getCandidateDocument_ForeignScope_NotFound() {
+        when(professorService.getFiliereIds("prof-1"))
+                .thenReturn(Set.of(ownedFiliere.getId()));
+        when(candidatureRepository.countByStudentProfileIdAndFiliereIds(
+                99L, Set.of(ownedFiliere.getId())))
+                .thenReturn(0L);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> professorCandidatureService.getCandidateDocument("prof-1", 99L)
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verify(candidatureService, never()).getCandidateDocument(any());
     }
 }

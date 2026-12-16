@@ -73,9 +73,6 @@
                 <span class="formation-type-pill" [class.amenage]="formation.formationType === 'TEMPS_AMENAGE'">
                   {{ label }}
                 </span>
-                <span class="status-badge" [ngClass]="getStatusBadgeClass(formation.status)">
-                  {{ getStatusLabel(formation.status) }}
-                </span>
               </div>
             </div>
 
@@ -88,13 +85,7 @@
                     <div class="choice-details">
                       <strong>{{ choix.filiereName }}</strong>
                       <p *ngIf="choix.filiereDescription">{{ choix.filiereDescription }}</p>
-                      <p *ngIf="choix.rejectionReason" class="choice-rejection-reason">
-                        <strong>Motif du refus :</strong> {{ choix.rejectionReason }}
-                      </p>
                     </div>
-                    <span class="status-badge choice-status" [ngClass]="getStatusBadgeClass(choix.status)">
-                      {{ getStatusLabel(choix.status) }}
-                    </span>
                   </div>
                 </li>
               </ol>

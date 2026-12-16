@@ -1,11 +1,9 @@
 package com.authplatform.authservice.condidature;
 
 import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
-import com.authplatform.authservice.condidature.dto.CandidatureChoixResponse;
-import com.authplatform.authservice.condidature.dto.StatusUpdateRequest;
+import com.authplatform.authservice.condidature.dto.ExcelExport;
 import com.authplatform.authservice.filiere.dto.FiliereResponse;
 import com.authplatform.authservice.student.StudentProfile;
-import jakarta.validation.Valid;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -19,6 +17,9 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/professeur")
 public class ProfessorCandidatureController {
+
+    private static final MediaType EXCEL_TYPE = MediaType.parseMediaType(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
     private final ProfessorCandidatureService professorCandidatureService;
 
@@ -38,18 +39,27 @@ public class ProfessorCandidatureController {
         return professorCandidatureService.getMyCandidatures(jwt.getSubject());
     }
 
-    @PatchMapping("/candidatures/choix/{choixId}/statut")
-    public CandidatureChoixResponse updateChoiceStatus(
+    // DOWNLOAD THE CANDIDATE LIST OF ONE OF THE PROFESSOR'S FILIERES
+    @GetMapping("/candidatures/export/{filiereId}")
+    public ResponseEntity<byte[]> exportFiliereCandidates(
             @AuthenticationPrincipal Jwt jwt,
-            @PathVariable Long choixId,
-            @Valid @RequestBody StatusUpdateRequest request) {
+            @PathVariable Long filiereId) {
 
-        return professorCandidatureService.updateChoiceStatus(
+        ExcelExport export = professorCandidatureService.exportFiliereCandidates(
                 jwt.getSubject(),
-                choixId,
-                request.status(),
-                request.rejectionReason()
+                filiereId
         );
+
+        return ResponseEntity.ok()
+                .contentType(EXCEL_TYPE)
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(export.fileName())
+                                .build()
+                                .toString()
+                )
+                .body(export.content());
     }
 
     @GetMapping("/candidatures/document/{studentId}")

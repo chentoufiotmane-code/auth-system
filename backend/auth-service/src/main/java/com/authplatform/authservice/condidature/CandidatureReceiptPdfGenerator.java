@@ -110,7 +110,6 @@ public final class CandidatureReceiptPdfGenerator {
             addRow(details, "Date de confirmation",
                     confirmedAt != null ? DATE_TIME_FORMATTER.format(confirmedAt) : "—",
                     labelFont, valueFont);
-            addRow(details, "Statut", "Confirmée", labelFont, valueFont);
             document.add(details);
 
             // Chosen filieres, ordered by preference

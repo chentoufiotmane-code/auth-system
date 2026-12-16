@@ -4,17 +4,16 @@ import com.authplatform.authservice.condidature.dto.CandidatureRequest;
 import com.authplatform.authservice.condidature.dto.CandidatureResponse;
 import com.authplatform.authservice.condidature.entity.Candidature;
 import com.authplatform.authservice.condidature.entity.CandidatureChoix;
-import com.authplatform.authservice.condidature.entity.CandidatureStatus;
 import com.authplatform.authservice.condidature.entity.FormationCandidature;
 import com.authplatform.authservice.condidature.entity.FormationType;
 import com.authplatform.authservice.condidature.repository.CandidatureRepository;
-import com.authplatform.authservice.condidature.repository.FormationCandidatureRepository;
 import com.authplatform.authservice.config.InstanceConfig;
 import com.authplatform.authservice.filiere.Filiere;
 import com.authplatform.authservice.filiere.FiliereRepository;
 import com.authplatform.authservice.student.DiplomaType;
 import com.authplatform.authservice.student.StudentProfile;
 import com.authplatform.authservice.student.StudentProfileRepository;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,6 +22,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.io.ByteArrayInputStream;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -37,9 +37,6 @@ class CandidatureServiceTest {
 
     @Mock
     private CandidatureRepository candidatureRepository;
-
-    @Mock
-    private FormationCandidatureRepository formationCandidatureRepository;
 
     @Mock
     private FiliereRepository filiereRepository;
@@ -295,7 +292,6 @@ class CandidatureServiceTest {
 
         FormationCandidature formation = new FormationCandidature();
         formation.setFormationType(FormationType.INITIALE);
-        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
 
         CandidatureChoix choix = new CandidatureChoix();
         choix.setFiliere(filiereInitialeOne);
@@ -353,18 +349,14 @@ class CandidatureServiceTest {
 
         FormationCandidature initiale = new FormationCandidature();
         initiale.setFormationType(FormationType.INITIALE);
-        // Global status reflects a decision taken by another professor.
-        initiale.setStatus(CandidatureStatus.ACCEPTED);
 
         CandidatureChoix foreignChoice = new CandidatureChoix();
         foreignChoice.setFiliere(filiereInitialeTwo);
         foreignChoice.setOrdre(1);
-        foreignChoice.setStatus(CandidatureStatus.ACCEPTED);
 
         CandidatureChoix ownedChoice = new CandidatureChoix();
         ownedChoice.setFiliere(filiereInitialeOne);
         ownedChoice.setOrdre(2);
-        ownedChoice.setStatus(CandidatureStatus.UNDER_REVIEW);
 
         initiale.addChoix(foreignChoice);
         initiale.addChoix(ownedChoice);
@@ -394,33 +386,52 @@ class CandidatureServiceTest {
         assertEquals(filiereInitialeOne.getId(),
                 visibleFormation.choix().get(0).filiereId());
         assertEquals(1, visibleFormation.filieres().size());
-
-        // Status is derived from what the professor can see, not from the
-        // foreign choice accepted by another professor.
-        assertEquals(CandidatureStatus.UNDER_REVIEW, visibleFormation.status());
     }
 
     @Test
-    @DisplayName("Admin should update a formation status from another instance")
-    void testUpdateFormationStatus_CrossInstance_Allowed() {
+    @DisplayName("Admin export should generate a readable Excel list of a filière's candidates")
+    void testExportFiliereCandidates_GeneratesExcel() throws Exception {
         stubInstance(FormationType.INITIALE);
 
+        Candidature candidature = new Candidature();
+        candidature.setStudentProfile(completeProfile);
+        candidature.setAcademicYear("2025-2026");
+        candidature.setFormationType(FormationType.INITIALE);
+        candidature.setFinalized(true);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                candidature, "createdAt", LocalDateTime.of(2025, 9, 1, 10, 30));
+
         FormationCandidature formation = new FormationCandidature();
-        org.springframework.test.util.ReflectionTestUtils.setField(formation, "id", 7L);
-        formation.setFormationType(FormationType.TEMPS_AMENAGE);
-        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
+        formation.setFormationType(FormationType.INITIALE);
+        CandidatureChoix choice = new CandidatureChoix();
+        choice.setFiliere(filiereInitialeOne);
+        choice.setOrdre(1);
+        formation.addChoix(choice);
+        candidature.addFormation(formation);
 
-        when(formationCandidatureRepository.findById(7L)).thenReturn(Optional.of(formation));
-        when(formationCandidatureRepository.save(formation)).thenReturn(formation);
+        when(filiereRepository.findById(10L)).thenReturn(Optional.of(filiereInitialeOne));
+        when(candidatureRepository.findAllByFiliereId(10L))
+                .thenReturn(List.of(candidature));
 
-        var response = candidatureService.updateFormationStatus(7L, CandidatureStatus.ACCEPTED, null);
+        var export = candidatureService.exportFiliereCandidates(10L);
 
-        assertEquals(CandidatureStatus.ACCEPTED, response.status());
-        assertEquals(FormationType.TEMPS_AMENAGE, response.formationType());
+        assertTrue(export.fileName().startsWith("candidats-Génie_Logiciel-"));
+        assertTrue(export.fileName().endsWith(".xlsx"));
+
+        try (XSSFWorkbook workbook =
+                     new XSSFWorkbook(new ByteArrayInputStream(export.content()))) {
+            var sheet = workbook.getSheetAt(0);
+            assertEquals("Candidats", sheet.getSheetName());
+            assertEquals("Benali", sheet.getRow(4).getCell(1).getStringCellValue());
+            assertEquals("Ahmed", sheet.getRow(4).getCell(2).getStringCellValue());
+            assertEquals("Génie Logiciel", sheet.getRow(1).getCell(0)
+                    .getStringCellValue().split("   \\|")[0]
+                    .replace("Filière : ", ""));
+        }
     }
 
     @Test
-    @DisplayName("Admin stats count distinct candidates per filiere with a status breakdown")
+    @DisplayName("Admin stats count distinct candidates per filiere")
     void testFiliereCandidatureStats() {
         StudentProfile secondStudent = new StudentProfile();
         org.springframework.test.util.ReflectionTestUtils.setField(secondStudent, "id", 2L);
@@ -430,15 +441,13 @@ class CandidatureServiceTest {
         FormationCandidature firstFormation = new FormationCandidature();
         firstFormation.setFormationType(FormationType.INITIALE);
 
-        CandidatureChoix acceptedChoice = new CandidatureChoix();
-        acceptedChoice.setFiliere(filiereInitialeOne);
-        acceptedChoice.setStatus(CandidatureStatus.ACCEPTED);
-        firstFormation.addChoix(acceptedChoice);
+        CandidatureChoix firstChoice = new CandidatureChoix();
+        firstChoice.setFiliere(filiereInitialeOne);
+        firstFormation.addChoix(firstChoice);
 
-        CandidatureChoix underReviewChoice = new CandidatureChoix();
-        underReviewChoice.setFiliere(filiereInitialeTwo);
-        underReviewChoice.setStatus(CandidatureStatus.UNDER_REVIEW);
-        firstFormation.addChoix(underReviewChoice);
+        CandidatureChoix secondChoice = new CandidatureChoix();
+        secondChoice.setFiliere(filiereInitialeTwo);
+        firstFormation.addChoix(secondChoice);
         first.addFormation(firstFormation);
 
         Candidature second = new Candidature();
@@ -446,10 +455,9 @@ class CandidatureServiceTest {
         FormationCandidature secondFormation = new FormationCandidature();
         secondFormation.setFormationType(FormationType.INITIALE);
 
-        CandidatureChoix rejectedChoice = new CandidatureChoix();
-        rejectedChoice.setFiliere(filiereInitialeOne);
-        rejectedChoice.setStatus(CandidatureStatus.REJECTED);
-        secondFormation.addChoix(rejectedChoice);
+        CandidatureChoix choiceForSameFiliere = new CandidatureChoix();
+        choiceForSameFiliere.setFiliere(filiereInitialeOne);
+        secondFormation.addChoix(choiceForSameFiliere);
         second.addFormation(secondFormation);
 
         Filiere emptyFiliere = new Filiere(
@@ -471,13 +479,9 @@ class CandidatureServiceTest {
         var genieLogiciel = stats.get(0);
         assertEquals(filiereInitialeOne.getId(), genieLogiciel.filiereId());
         assertEquals(2, genieLogiciel.totalCandidates());
-        assertEquals(1, genieLogiciel.accepted());
-        assertEquals(1, genieLogiciel.rejected());
-        assertEquals(0, genieLogiciel.underReview());
 
         var ia = stats.get(1);
         assertEquals(1, ia.totalCandidates());
-        assertEquals(1, ia.underReview());
 
         assertEquals(0, stats.get(2).totalCandidates());
         assertEquals("Génie Civil", stats.get(3).filiereName());

@@ -27,10 +27,6 @@ public class FormationCandidature {
     @Column(name = "formation_type", nullable = false)
     private FormationType formationType;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private CandidatureStatus status = CandidatureStatus.UNDER_REVIEW;
-
     @OneToMany(
             mappedBy = "formationCandidature",
             cascade = CascadeType.ALL,
@@ -45,8 +41,6 @@ public class FormationCandidature {
         this.choix.add(choix);
         choix.setFormationCandidature(this);
     }
-
-    // Getters and setters
 
     public Long getId() {
         return id;
@@ -66,14 +60,6 @@ public class FormationCandidature {
 
     public void setFormationType(FormationType formationType) {
         this.formationType = formationType;
-    }
-
-    public CandidatureStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(CandidatureStatus status) {
-        this.status = status;
     }
 
     public List<CandidatureChoix> getChoix() {

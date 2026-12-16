@@ -6,10 +6,8 @@ import {
   AdminCandidature,
   CandidatureRequest,
   CandidatureResponse,
-  CandidatureStatus,
   Filiere,
   FiliereCandidatureStats,
-  FormationCandidatureResponse,
 } from '../models/candidature';
 
 @Injectable({
@@ -54,14 +52,11 @@ export class CandidatureService {
     );
   }
 
-  updateFormationStatus(
-    formationId: number,
-    status: CandidatureStatus,
-    rejectionReason: string | null = null
-  ): Observable<FormationCandidatureResponse> {
-    return this.http.patch<FormationCandidatureResponse>(
-      `${this.baseUrl}/api/admin/candidatures/${formationId}/status`,
-      { status, rejectionReason }
+  /** Excel list of every candidate who chose a given filière. */
+  exportFiliereCandidates(filiereId: number): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/api/admin/candidatures/export/${filiereId}`,
+      { responseType: 'blob' }
     );
   }
 

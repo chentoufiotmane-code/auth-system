@@ -483,31 +483,6 @@
   background: #f3e8ff;
 }
 
-.status-badge {
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-}
-
-.badge-review {
-  background: #e0f2fe;
-  color: #0369a1;
-  border: 1px solid #bae6fd;
-}
-
-.badge-accepted {
-  background: #dcfce7;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
-}
-
-.badge-rejected {
-  background: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
 
 .choices-container h4 {
   font-size: 13px;
@@ -557,26 +532,6 @@
   color: #64748b;
 }
 
-.choice-status {
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-.choice-details .choice-rejection-reason {
-  margin-top: 6px;
-  padding: 6px 10px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 6px;
-  color: #b91c1c;
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.choice-details .choice-rejection-reason strong {
-  font-size: 12px;
-  color: #b91c1c;
-}
 
 /* SUMMARY ACTIONS */
 .summary-actions {

@@ -4,7 +4,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { AdminCandidature, CandidatureStatus, FormationCandidatureResponse, FormationType } from '../../models/candidature';
+import { AdminCandidature, FormationType } from '../../models/candidature';
 import { CandidatureService } from '../../services/candidature.service';
 import { InstanceConfigService } from '../../services/instance-config.service';
 
@@ -21,46 +21,14 @@ export class AdminComponent implements OnInit {
   readonly instance = inject(InstanceConfigService);
 
   loading = true;
-  updatingId: number | null = null;
-  editingFormationId: number | null = null;
   errorMessage = '';
   successMessage = '';
-
-  rejectDialogOpen = false;
-  rejectTargetFormation: FormationCandidatureResponse | null = null;
-  rejectReasonOption = '';
-  rejectReasonDetail = '';
-  rejectSubmitting = false;
-  rejectError = '';
-
-  readonly rejectReasons = [
-    {
-      value: 'DOSSIER_INCOMPLET',
-      label: 'Dossier incomplet',
-      hint: 'Pièces justificatives manquantes ou illisibles.',
-    },
-    {
-      value: 'NOTE_INSUFFISANTE',
-      label: 'Note inférieure au seuil requis',
-      hint: 'Les moyennes ne permettent pas d’intégrer la formation.',
-    },
-    {
-      value: 'DIPLOME_NON_CONCERNE',
-      label: 'Diplôme non demandé',
-      hint: 'Le diplôme obtenu ne correspond pas à la formation visée.',
-    },
-    {
-      value: 'AUTRE',
-      label: 'Autre motif',
-      hint: 'Précisez le motif du refus ci-dessous.',
-    },
-  ] as const;
+  exportingFiliereId: number | null = null;
 
   candidatures: AdminCandidature[] = [];
 
   // Filters
   searchTerm = '';
-  selectedStatusFilter = 'ALL';
 
   // Pagination
   pageSize = 10;
@@ -92,12 +60,25 @@ export class AdminComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
 
+  /** Distinct filières with at least one candidature, for Excel downloads. */
+  get filieresWithCandidatures(): { id: number; name: string }[] {
+    const byId = new Map<number, string>();
+    for (const candidature of this.candidatures) {
+      for (const formation of candidature.formations) {
+        for (const choix of formation.choix) {
+          byId.set(choix.filiereId, choix.filiereName);
+        }
+      }
+    }
+    return [...byId.entries()]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   }
 
   get filteredCandidatures(): AdminCandidature[] {
     return this.candidatures.filter(c => {
-      // 1. Search term filter (student name or email)
       const term = this.searchTerm.toLowerCase().trim();
       const matchesSearch = !term ||
         (c.firstName && c.firstName.toLowerCase().includes(term)) ||
@@ -105,15 +86,10 @@ export class AdminComponent implements OnInit {
         (c.email && c.email.toLowerCase().includes(term)) ||
         (c.diplomaName && c.diplomaName.toLowerCase().includes(term));
 
-      // 2. Formation type filter
       const matchesFormation = this.selectedFormationFilter === 'ALL' ||
         c.formations.some(f => f.formationType === this.selectedFormationFilter);
 
-      // 3. Status filter
-      const matchesStatus = this.selectedStatusFilter === 'ALL' ||
-        c.formations.some(f => f.status === this.selectedStatusFilter);
-
-      return matchesSearch && matchesFormation && matchesStatus;
+      return matchesSearch && matchesFormation;
     });
   }
 
@@ -154,128 +130,38 @@ export class AdminComponent implements OnInit {
     this.currentPage = Math.min(Math.max(1, page), this.totalPages);
   }
 
-
-
-  isDecided(status: CandidatureStatus): boolean {
-    return status === 'ACCEPTED' || status === 'REJECTED';
-  }
-
-  startEdit(formation: FormationCandidatureResponse): void {
-    this.editingFormationId = formation.id;
+  /** Download the Excel list of candidates for one filière. */
+  downloadFiliereCandidates(filiereId: number, filiereName: string): void {
+    this.exportingFiliereId = filiereId;
     this.errorMessage = '';
     this.successMessage = '';
-  }
 
-  cancelEdit(): void {
-    this.editingFormationId = null;
-  }
-
-  acceptFormation(formation: FormationCandidatureResponse): void {
-    this.updateStatus(formation.id, 'ACCEPTED', null, (ok) => {
-      if (ok) {
-        this.editingFormationId = null;
+    this.candidatureService.exportFiliereCandidates(filiereId).subscribe({
+      next: (blob) => {
+        const safeName = filiereName.replace(/[^\p{L}\p{N}_-]+/gu, '_');
+        this.saveBlob(
+          blob,
+          `candidats-${safeName}-${this.instance.config().academicYear}.xlsx`
+        );
+        this.exportingFiliereId = null;
+        this.successMessage = `Liste des candidats de ${filiereName} téléchargée.`;
+      },
+      error: () => {
+        this.exportingFiliereId = null;
+        this.errorMessage = 'Impossible de télécharger la liste de cette filière.';
       }
     });
   }
 
-  openRejectDialog(formation: FormationCandidatureResponse): void {
-    this.rejectTargetFormation = formation;
-    this.rejectReasonOption = '';
-    this.rejectReasonDetail = '';
-    this.rejectError = '';
-    this.errorMessage = '';
-    this.successMessage = '';
-    this.rejectDialogOpen = true;
-  }
-
-  cancelReject(): void {
-    if (!this.rejectSubmitting) {
-      this.rejectDialogOpen = false;
-      this.rejectError = '';
-    }
-  }
-
-  confirmReject(): void {
-    const formation = this.rejectTargetFormation;
-
-    if (!formation) {
-      return;
-    }
-
-    if (!this.rejectReasonOption) {
-      this.rejectError = 'Veuillez sélectionner un motif de refus.';
-      return;
-    }
-
-    const detail = this.rejectReasonDetail.trim();
-
-    if (this.rejectReasonOption === 'AUTRE' && !detail) {
-      this.rejectError = 'Veuillez préciser le motif du refus.';
-      return;
-    }
-
-    const selected = this.rejectReasons.find(
-      (reason) => reason.value === this.rejectReasonOption
-    );
-
-    const reason = this.rejectReasonOption === 'AUTRE'
-      ? detail
-      : `${selected?.label ?? 'Refus'}${detail ? ` : ${detail}` : ''}`;
-
-    this.rejectSubmitting = true;
-    this.rejectError = '';
-
-    this.updateStatus(formation.id, 'REJECTED', reason, (ok) => {
-      this.rejectSubmitting = false;
-
-      if (ok) {
-        this.rejectDialogOpen = false;
-        this.editingFormationId = null;
-      } else {
-        this.rejectError = this.errorMessage;
-        this.errorMessage = '';
-      }
-    });
-  }
-
-  updateStatus(
-    formationId: number,
-    status: CandidatureStatus,
-    rejectionReason: string | null = null,
-    onDone?: (ok: boolean) => void
-  ): void {
-    this.updatingId = formationId;
-    this.errorMessage = '';
-    this.successMessage = '';
-
-    this.candidatureService
-      .updateFormationStatus(formationId, status, rejectionReason)
-      .subscribe({
-        next: (updatedFormation) => {
-          // Update local state
-          for (const c of this.candidatures) {
-            const form = c.formations.find(f => f.id === formationId);
-            if (form) {
-              form.status = updatedFormation.status;
-              form.choix = updatedFormation.choix;
-              break;
-            }
-          }
-          this.updatingId = null;
-          this.successMessage = status === 'REJECTED'
-            ? 'Candidature refusée. Le motif est maintenant visible par l\'étudiant.'
-            : 'Candidature acceptée avec succès.';
-          onDone?.(true);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.updatingId = null;
-          const detail = err.error?.detail ?? err.error?.message;
-          this.errorMessage = typeof detail === 'string' && detail.trim()
-            ? detail
-            : 'Échec de la mise à jour du statut.';
-          onDone?.(false);
-        }
-      });
+  private saveBlob(blob: Blob, fileName: string): void {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   }
 
   openDocument(studentProfileId: number, studentName: string): void {
@@ -304,24 +190,6 @@ export class AdminComponent implements OnInit {
       this.currentObjectUrl = null;
     }
     this.previewPdfUrl = null;
-  }
-
-  getStatusBadgeClass(status: string): string {
-    switch (status) {
-      case 'UNDER_REVIEW': return 'badge-review';
-      case 'ACCEPTED': return 'badge-accepted';
-      case 'REJECTED': return 'badge-rejected';
-      default: return 'badge-default';
-    }
-  }
-
-  getStatusLabel(status: string): string {
-    switch (status) {
-      case 'UNDER_REVIEW': return 'En examen';
-      case 'ACCEPTED': return 'Admis / Retenu';
-      case 'REJECTED': return 'Refusé';
-      default: return status;
-    }
   }
 
   getFormationLabel(formationType: FormationType): string {

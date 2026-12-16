@@ -2,11 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import {
-  AdminCandidature,
-  CandidatureChoixResponse,
-  CandidatureStatus,
-} from '../models/candidature';
+import { AdminCandidature } from '../models/candidature';
 import {
   Professor,
   ProfessorCreateRequest,
@@ -76,14 +72,11 @@ export class ProfessorService {
     );
   }
 
-  updateChoiceStatus(
-    choixId: number,
-    status: CandidatureStatus,
-    rejectionReason: string | null = null
-  ): Observable<CandidatureChoixResponse> {
-    return this.http.patch<CandidatureChoixResponse>(
-      `${this.baseUrl}/api/professeur/candidatures/choix/${choixId}/statut`,
-      { status, rejectionReason }
+  /** Excel list of candidates of one of the professor's filières. */
+  exportFiliereCandidates(filiereId: number): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/api/professeur/candidatures/export/${filiereId}`,
+      { responseType: 'blob' }
     );
   }
 

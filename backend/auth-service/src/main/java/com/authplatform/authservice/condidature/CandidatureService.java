@@ -4,15 +4,14 @@ import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
 import com.authplatform.authservice.condidature.dto.CandidatureChoixResponse;
 import com.authplatform.authservice.condidature.dto.CandidatureRequest;
 import com.authplatform.authservice.condidature.dto.CandidatureResponse;
+import com.authplatform.authservice.condidature.dto.ExcelExport;
 import com.authplatform.authservice.condidature.dto.FiliereCandidatureStats;
 import com.authplatform.authservice.condidature.dto.FormationCandidatureResponse;
 import com.authplatform.authservice.condidature.entity.Candidature;
 import com.authplatform.authservice.condidature.entity.CandidatureChoix;
-import com.authplatform.authservice.condidature.entity.CandidatureStatus;
 import com.authplatform.authservice.condidature.entity.FormationCandidature;
 import com.authplatform.authservice.condidature.entity.FormationType;
 import com.authplatform.authservice.condidature.repository.CandidatureRepository;
-import com.authplatform.authservice.condidature.repository.FormationCandidatureRepository;
 import com.authplatform.authservice.config.InstanceConfig;
 import com.authplatform.authservice.filiere.Filiere;
 import com.authplatform.authservice.filiere.FiliereRepository;
@@ -32,20 +31,17 @@ import java.util.*;
 public class CandidatureService {
 
     private final CandidatureRepository candidatureRepository;
-    private final FormationCandidatureRepository formationCandidatureRepository;
     private final FiliereRepository filiereRepository;
     private final StudentProfileRepository studentProfileRepository;
     private final InstanceConfig instanceConfig;
 
     public CandidatureService(
             CandidatureRepository candidatureRepository,
-            FormationCandidatureRepository formationCandidatureRepository,
             FiliereRepository filiereRepository,
             StudentProfileRepository studentProfileRepository,
             InstanceConfig instanceConfig) {
 
         this.candidatureRepository = candidatureRepository;
-        this.formationCandidatureRepository = formationCandidatureRepository;
         this.filiereRepository = filiereRepository;
         this.studentProfileRepository = studentProfileRepository;
         this.instanceConfig = instanceConfig;
@@ -131,7 +127,6 @@ public class CandidatureService {
 
         FormationCandidature formation = new FormationCandidature();
         formation.setFormationType(formationType);
-        formation.setStatus(CandidatureStatus.UNDER_REVIEW);
 
         int order = 1;
         for (Long filiereId : filiereIds) {
@@ -152,7 +147,6 @@ public class CandidatureService {
             CandidatureChoix choix = new CandidatureChoix();
             choix.setFiliere(filiere);
             choix.setOrdre(order++);
-            choix.setStatus(CandidatureStatus.UNDER_REVIEW);
 
             formation.addChoix(choix);
         }
@@ -209,66 +203,68 @@ public class CandidatureService {
             );
         }
 
-        // Check if any formation is already processed
-        boolean inReviewOrProcessed = candidature.getFormations().stream()
-                .anyMatch(f -> f.getStatus() != CandidatureStatus.UNDER_REVIEW);
-
-        if (inReviewOrProcessed) {
-            throw new IllegalStateException(
-                    "Impossible d'annuler une candidature en cours de traitement ou déjà évaluée."
-            );
-        }
-
         candidatureRepository.delete(candidature);
     }
 
     // ADMIN: CANDIDATE COUNTS PER FILIERE (ALL INSTANCES, INCLUDING EMPTY ONES)
     public List<FiliereCandidatureStats> getFiliereCandidatureStats() {
         Map<Long, Set<Long>> studentIdsByFiliere = new HashMap<>();
-        Map<Long, long[]> countsByFiliere = new HashMap<>();
 
         for (Candidature candidature : candidatureRepository.findAllByOrderByCreatedAtDesc()) {
+            if (candidature.getStudentProfile() == null) {
+                continue;
+            }
             Long studentId = candidature.getStudentProfile().getId();
 
             for (FormationCandidature formation : candidature.getFormations()) {
                 for (CandidatureChoix choix : formation.getChoix()) {
-                    Long filiereId = choix.getFiliere().getId();
-
                     studentIdsByFiliere
-                            .computeIfAbsent(filiereId, ignored -> new HashSet<>())
+                            .computeIfAbsent(choix.getFiliere().getId(), ignored -> new HashSet<>())
                             .add(studentId);
-
-                    long[] counts = countsByFiliere.computeIfAbsent(
-                            filiereId, ignored -> new long[3]);
-
-                    switch (choix.effectiveStatus()) {
-                        case UNDER_REVIEW -> counts[0]++;
-                        case ACCEPTED -> counts[1]++;
-                        case REJECTED -> counts[2]++;
-                    }
                 }
             }
         }
 
         return filiereRepository.findAllByOrderByFormationTypeAscNameAsc()
                 .stream()
-                .map(filiere -> {
-                    long[] counts = countsByFiliere.getOrDefault(filiere.getId(), new long[3]);
-                    Set<Long> studentIds = studentIdsByFiliere.getOrDefault(
-                            filiere.getId(), Set.of());
-
-                    return new FiliereCandidatureStats(
-                            filiere.getId(),
-                            filiere.getName(),
-                            filiere.getFormationType(),
-                            filiere.isActive(),
-                            studentIds.size(),
-                            counts[0],
-                            counts[1],
-                            counts[2]
-                    );
-                })
+                .map(filiere -> new FiliereCandidatureStats(
+                        filiere.getId(),
+                        filiere.getName(),
+                        filiere.getFormationType(),
+                        filiere.isActive(),
+                        studentIdsByFiliere.getOrDefault(filiere.getId(), Set.of()).size()
+                ))
                 .toList();
+    }
+
+    // ADMIN: DOWNLOAD THE CANDIDATE LIST OF ONE FILIERE AS AN EXCEL FILE
+    public ExcelExport exportFiliereCandidates(Long filiereId) {
+        Filiere filiere = filiereRepository.findById(filiereId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Filière introuvable : " + filiereId
+                ));
+
+        List<AdminCandidatureResponse> candidatures =
+                candidatureRepository.findAllByFiliereId(filiereId)
+                        .stream()
+                        .map(this::toAdminResponse)
+                        .toList();
+
+        byte[] content = CandidatureExcelExporter.generate(
+                candidatures,
+                filiere.getId(),
+                filiere.getName(),
+                filiere.getFormationType(),
+                instanceConfig.academicYear()
+        );
+
+        String safeName = filiere.getName()
+                .replaceAll("[^\\p{L}\\p{N}_-]+", "_");
+        String fileName = "candidats-" + safeName + "-"
+                + instanceConfig.academicYear() + ".xlsx";
+
+        return new ExcelExport(fileName, content);
     }
 
     // ADMIN: GET ALL CANDIDATURES (EVERY FORMATION TYPE, SHARED DATABASE)
@@ -297,69 +293,6 @@ public class CandidatureService {
                 .stream()
                 .map(candidature -> toAdminResponse(candidature, scope))
                 .toList();
-    }
-
-    // ADMIN: UPDATE FORMATION STATUS (BULK OVERRIDE ON EVERY CHOICE)
-    @Transactional
-    public FormationCandidatureResponse updateFormationStatus(
-            Long formationId,
-            CandidatureStatus newStatus,
-            String rejectionReason) {
-
-        FormationCandidature formation = formationCandidatureRepository.findById(formationId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Candidature de formation introuvable : " + formationId
-                        ));
-
-        String normalizedReason = normalizeRejectionReason(newStatus, rejectionReason);
-
-        // Admins manage every formation type, whichever instance they are
-        // connected to (both instances share the same database).
-        LocalDateTime decidedAt = LocalDateTime.now();
-        for (CandidatureChoix choix : formation.getChoix()) {
-            choix.setStatus(newStatus);
-            choix.setDecidedAt(decidedAt);
-            choix.setDecidedBy(null);
-            choix.setRejectionReason(normalizedReason);
-        }
-        formation.setStatus(newStatus);
-
-        FormationCandidature updated = formationCandidatureRepository.save(formation);
-
-        return toFormationResponse(updated);
-    }
-
-    /**
-     * A rejection must always be justified. Accepting (or resetting) a choice
-     * clears any previous rejection reason.
-     */
-    public static String normalizeRejectionReason(
-            CandidatureStatus status,
-            String rejectionReason) {
-
-        if (status != CandidatureStatus.REJECTED) {
-            return null;
-        }
-
-        if (rejectionReason == null || rejectionReason.trim().isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Veuillez indiquer le motif du refus."
-            );
-        }
-
-        String trimmed = rejectionReason.trim();
-
-        if (trimmed.length() > 500) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Le motif du refus ne peut pas dépasser 500 caractères."
-            );
-        }
-
-        return trimmed;
     }
 
     // ADMIN: GET CANDIDATE PDF DOCUMENT
@@ -492,8 +425,7 @@ public class CandidatureService {
      *
      * <p>When {@code filiereScope} is provided, only choices in that scope are
      * included and formations without any visible choice are dropped (the
-     * caller must filter nulls). The formation status is then derived from the
-     * visible choices only so the professor's view is self-consistent.</p>
+     * caller filters nulls).</p>
      */
     private FormationCandidatureResponse toFormationResponse(
             FormationCandidature formation,
@@ -529,14 +461,9 @@ public class CandidatureService {
                 .map(this::toChoiceResponse)
                 .toList();
 
-        CandidatureStatus status = filiereScope == null
-                ? formation.getStatus()
-                : deriveStatus(orderedChoix);
-
         return new FormationCandidatureResponse(
                 formation.getId(),
                 formation.getFormationType(),
-                status,
                 filieres,
                 choix
         );
@@ -551,39 +478,8 @@ public class CandidatureService {
                 filiere.getName(),
                 filiere.getDescription(),
                 filiere.getFormationType(),
-                choix.getOrdre(),
-                choix.effectiveStatus(),
-                choix.getRejectionReason(),
-                choix.getDecidedAt()
+                choix.getOrdre()
         );
-    }
-
-    /**
-     * Derives the overall formation status from the individual choice
-     * decisions. Legacy choices with a null status count as UNDER_REVIEW.
-     */
-    public static CandidatureStatus deriveStatus(Collection<CandidatureChoix> choix) {
-        if (choix == null || choix.isEmpty()) {
-            return CandidatureStatus.UNDER_REVIEW;
-        }
-
-        List<CandidatureStatus> statuses = choix.stream()
-                .map(CandidatureChoix::effectiveStatus)
-                .toList();
-
-        if (statuses.contains(CandidatureStatus.ACCEPTED)) {
-            return CandidatureStatus.ACCEPTED;
-        }
-
-        if (statuses.contains(CandidatureStatus.UNDER_REVIEW)) {
-            return CandidatureStatus.UNDER_REVIEW;
-        }
-
-        if (statuses.stream().allMatch(status -> status == CandidatureStatus.REJECTED)) {
-            return CandidatureStatus.REJECTED;
-        }
-
-        return CandidatureStatus.UNDER_REVIEW;
     }
 
     private AdminCandidatureResponse toAdminResponse(Candidature candidature) {

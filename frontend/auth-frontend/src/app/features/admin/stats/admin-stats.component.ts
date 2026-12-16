@@ -1,7 +1,7 @@
 ﻿import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AdminCandidature, CandidatureStatus, FiliereCandidatureStats } from '../../../models/candidature';
+import { AdminCandidature, FiliereCandidatureStats } from '../../../models/candidature';
 import { CandidatureService } from '../../../services/candidature.service';
 import { InstanceConfigService } from '../../../services/instance-config.service';
 
@@ -18,6 +18,7 @@ export class AdminStatsComponent implements OnInit {
 
   loading = true;
   errorMessage = '';
+  exportingFiliereId: number | null = null;
 
   candidatures: AdminCandidature[] = [];
   filiereStats: FiliereCandidatureStats[] = [];
@@ -55,23 +56,43 @@ export class AdminStatsComponent implements OnInit {
     return this.candidatures.length;
   }
 
-  get countUnderReview(): number {
-    return this.candidatures.filter(c => c.formations.some(f => f.status === 'UNDER_REVIEW')).length;
-  }
-
-  get countAccepted(): number {
-    return this.candidatures.filter(c => c.formations.some(f => f.status === 'ACCEPTED')).length;
-  }
-
-  get countRejected(): number {
-    return this.candidatures.filter(c => c.formations.some(f => f.status === 'REJECTED')).length;
-  }
-
   get maxFiliereCandidates(): number {
     return Math.max(1, ...this.filiereStats.map(s => s.totalCandidates));
   }
 
   get totalFiliereCandidates(): number {
     return this.filiereStats.reduce((sum, s) => sum + s.totalCandidates, 0);
+  }
+
+  /** Download the Excel list of candidates for one filière. */
+  downloadFiliereCandidates(stat: FiliereCandidatureStats): void {
+    this.exportingFiliereId = stat.filiereId;
+    this.errorMessage = '';
+
+    this.candidatureService.exportFiliereCandidates(stat.filiereId).subscribe({
+      next: (blob) => {
+        const safeName = stat.filiereName.replace(/[^\p{L}\p{N}_-]+/gu, '_');
+        this.saveBlob(
+          blob,
+          `candidats-${safeName}-${this.instance.config().academicYear}.xlsx`
+        );
+        this.exportingFiliereId = null;
+      },
+      error: () => {
+        this.exportingFiliereId = null;
+        this.errorMessage = 'Impossible de télécharger la liste de cette filière.';
+      }
+    });
+  }
+
+  private saveBlob(blob: Blob, fileName: string): void {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   }
 }

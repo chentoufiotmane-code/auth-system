@@ -1,7 +1,5 @@
 export type FormationType = 'INITIALE' | 'TEMPS_AMENAGE';
 
-export type CandidatureStatus = 'UNDER_REVIEW' | 'ACCEPTED' | 'REJECTED';
-
 export interface Filiere {
   id: number;
   name: string;
@@ -24,15 +22,11 @@ export interface CandidatureChoixResponse {
   filiereDescription: string;
   formationType: FormationType;
   ordre: number;
-  status: CandidatureStatus;
-  rejectionReason: string | null;
-  decidedAt: string | null;
 }
 
 export interface FormationCandidatureResponse {
   id: number;
   formationType: FormationType;
-  status: CandidatureStatus;
   filieres: Filiere[];
   choix: CandidatureChoixResponse[];
 }
@@ -47,7 +41,7 @@ export interface CandidatureResponse {
 }
 
 /**
- * Number of distinct candidates per filière, with a decision breakdown.
+ * Number of distinct candidates per filière.
  * Includes filières with no candidature yet.
  */
 export interface FiliereCandidatureStats {
@@ -56,9 +50,6 @@ export interface FiliereCandidatureStats {
   formationType: FormationType;
   active: boolean;
   totalCandidates: number;
-  underReview: number;
-  accepted: number;
-  rejected: number;
 }
 
 export interface AdminCandidature {

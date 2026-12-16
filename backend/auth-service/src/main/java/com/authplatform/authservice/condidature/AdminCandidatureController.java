@@ -1,11 +1,9 @@
 package com.authplatform.authservice.condidature;
 
 import com.authplatform.authservice.condidature.dto.AdminCandidatureResponse;
+import com.authplatform.authservice.condidature.dto.ExcelExport;
 import com.authplatform.authservice.condidature.dto.FiliereCandidatureStats;
-import com.authplatform.authservice.condidature.dto.FormationCandidatureResponse;
-import com.authplatform.authservice.condidature.dto.StatusUpdateRequest;
 import com.authplatform.authservice.student.StudentProfile;
-import jakarta.validation.Valid;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -18,13 +16,15 @@ import java.util.List;
 @RequestMapping("/api/admin/candidatures")
 public class AdminCandidatureController {
 
+    private static final MediaType EXCEL_TYPE = MediaType.parseMediaType(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
     private final CandidatureService candidatureService;
 
     public AdminCandidatureController(CandidatureService candidatureService) {
         this.candidatureService = candidatureService;
     }
 
-    // LIST ALL CANDIDATURES
     @GetMapping
     public List<AdminCandidatureResponse> getAllCandidatures() {
         return candidatureService.getAllCandidatures();
@@ -36,17 +36,23 @@ public class AdminCandidatureController {
         return candidatureService.getFiliereCandidatureStats();
     }
 
-    // UPDATE FORMATION STATUS
-    @PatchMapping("/{formationId}/status")
-    public FormationCandidatureResponse updateFormationStatus(
-            @PathVariable Long formationId,
-            @Valid @RequestBody StatusUpdateRequest request) {
+    // DOWNLOAD THE CANDIDATE LIST OF A FILIERE (.xlsx)
+    @GetMapping("/export/{filiereId}")
+    public ResponseEntity<byte[]> exportFiliereCandidates(
+            @PathVariable Long filiereId) {
 
-        return candidatureService.updateFormationStatus(
-                formationId,
-                request.status(),
-                request.rejectionReason()
-        );
+        ExcelExport export = candidatureService.exportFiliereCandidates(filiereId);
+
+        return ResponseEntity.ok()
+                .contentType(EXCEL_TYPE)
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(export.fileName())
+                                .build()
+                                .toString()
+                )
+                .body(export.content());
     }
 
     // GET STUDENT DOCUMENT (PDF)
@@ -54,7 +60,9 @@ public class AdminCandidatureController {
     public ResponseEntity<byte[]> getStudentDocument(@PathVariable Long studentId) {
         StudentProfile profile = candidatureService.getCandidateDocument(studentId);
 
-        String filename = profile.getDocumentName() != null ? profile.getDocumentName() : "dossier-etudiant.pdf";
+        String filename = profile.getDocumentName() != null
+                ? profile.getDocumentName()
+                : "dossier-etudiant.pdf";
 
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)

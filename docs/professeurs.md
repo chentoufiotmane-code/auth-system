@@ -85,10 +85,10 @@ L'URL Admin API utilisée par le backend est interne au réseau Docker
   - modifier son identité et ses filières ;
   - activer / désactiver son compte (la connexion Keycloak est bloquée).
 - **Admin** (`/admin`) : vue globale de toutes les candidatures, quel que soit
-  le type de formation. Le statut global applique la décision à tous les vœux.
-  Un panneau « Candidats par filière » affiche le nombre de candidats distincts
-  par filière (y compris les filières sans candidature) et la répartition par
-  statut (en examen / admis / refusés).
+  le type de formation. Le panneau « Candidats par filière » affiche le nombre
+  de candidats distincts par filière (y compris les filières sans candidature)
+  et permet de télécharger la liste des candidats au format Excel.
+  `/admin/candidatures` liste les dossiers et propose les mêmes exports.
 
 Le mot de passe temporaire est affiché une seule fois : le professeur doit le
 changer à sa première connexion (`UPDATE_PASSWORD`).
@@ -99,9 +99,9 @@ changer à sa première connexion (`UPDATE_PASSWORD`).
   - ne liste que les candidatures contenant au moins un vœu dans ses filières ;
   - **seuls les vœux de ses filières sont renvoyés** : les autres choix de
     l'étudiant ne sont ni affichés ni transmis par l'API ;
-  - chaque vœu affiche son propre statut ; les boutons Accepter / Refuser
-    sont disponibles sur chacun de ces vœux, puis un bouton Modifier permet
-    de revenir sur une décision ;
+  - chaque filière affectée propose un bouton de téléchargement Excel de la
+    liste des candidats ; le traitement et la communication des résultats se
+    font hors plateforme ;
   - le dossier PDF de l'étudiant n'est accessible que si l'étudiant a une
     candidature dans le périmètre du professeur.
 
@@ -112,27 +112,20 @@ Un professeur **n'a pas accès aux pages ni aux API étudiant** : `/dashboard`,
 
 ### 2.3 Étudiant
 
-L'écran candidature affiche désormais le statut de **chaque filière choisie**
-en plus du statut global de la formation.
+L'écran candidature affiche les filières choisies par ordre de priorité. Les
+choix sont verrouillés après confirmation et l'étudiant peut télécharger son
+récépissé PDF.
 
-## 3. Modèle de décision
+## 3. Traitement des candidatures
 
-La décision est enregistrée au niveau du vœu (`candidature_choix`) avec :
+La plateforme n'enregistre aucune décision : elle ne gère que les candidatures
+et leur export. Les professeurs téléchargent la liste Excel de leurs filières,
+traitent les dossiers et communiquent la liste retenue pour les épreuves écrites
+en dehors de la plateforme.
 
-- `status` : `UNDER_REVIEW`, `ACCEPTED`, `REJECTED` ;
-- `decided_at` : date de la décision ;
-- `decided_by_professor_id` : professeur auteur de la décision ;
-- `rejection_reason` : motif obligatoire en cas de refus.
-
-Le statut de la formation est recalculé automatiquement :
-
-1. au moins un vœu `ACCEPTED` → `ACCEPTED` ;
-2. sinon au moins un `UNDER_REVIEW` → `UNDER_REVIEW` ;
-3. sinon tous les vœux `REJECTED` → `REJECTED` ;
-4. sinon `UNDER_REVIEW`.
-
-Au démarrage, les anciennes valeurs `SUBMITTED` et les statuts `null` sont
-migrés vers `UNDER_REVIEW`. L'opération est idempotente.
+Au démarrage, les anciennes colonnes de décision (`status`, `decided_at`,
+`decided_by_professor_id`, `rejection_reason`) sont supprimées de la base si
+elles existent encore. L'opération est idempotente.
 
 ## 4. API
 
@@ -146,7 +139,7 @@ PUT    /api/super-admin/professeurs/{id}/statut
 GET    /api/super-admin/filieres
 GET    /api/admin/candidatures
 GET    /api/admin/candidatures/stats/filieres
-PATCH  /api/admin/candidatures/{formationId}/status
+GET    /api/admin/candidatures/export/{filiereId}
 GET    /api/admin/candidatures/document/{studentId}
 ```
 
@@ -155,13 +148,12 @@ Professeur (`PROFESSEUR`) :
 ```
 GET   /api/professeur/mes-filieres
 GET   /api/professeur/candidatures
-PATCH /api/professeur/candidatures/choix/{choixId}/statut
+GET   /api/professeur/candidatures/export/{filiereId}
 GET   /api/professeur/candidatures/document/{studentId}
 ```
 
 L'autorisation est toujours résolue côté serveur à partir du `sub` du JWT :
-un identifiant de filière envoyé par le client n'est jamais utilisé pour
-autoriser une décision.
+un professeur ne peut exporter que les filières qui lui sont affectées.
 
 ## 5. Vérification rapide
 
