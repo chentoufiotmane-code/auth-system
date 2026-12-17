@@ -199,18 +199,55 @@
           </div>
         </section>
 
+        <!-- STEP 2: LEGAL NOTICE -->
+        <section class="form-section legal-notice-section">
+          <div class="section-title">
+            <span class="step-badge">2</span>
+            <div>
+              <h2>Mentions légales</h2>
+              <p>Veuillez lire et accepter les conditions avant de confirmer votre candidature.</p>
+            </div>
+          </div>
+
+          <div class="legal-notice-content">
+            <p>
+              Par le biais de ce formulaire, la Fondation collecte vos données personnelles en vue de gérer ses adhérents et les bénéficiaires de ses prestations.
+            </p>
+            <p>
+              Ce traitement a fait l'objet d'une demande d'autorisation auprès de la CNDP sous le numéro A-GC-310/2019
+            </p>
+            <p>
+              Les données personnelles collectées peuvent être transmises aux sous-traitants de la Fondation chargés d'octroyer les prestations sociales.
+            </p>
+            <p>
+              Vous pouvez exercer vos droits d'accès, de rectification et d'opposition conformément aux dispositions de la loi 09-08 en vous adressant au Pôle des Adhérents et du Réseau au Siège de la Fondation ou au niveau de ses Cellules Régionales.
+            </p>
+          </div>
+
+          <label class="legal-accept-row">
+            <input
+              type="checkbox"
+              name="legalNoticeAccepted"
+              [(ngModel)]="acceptedLegalNotice">
+            <span>J'ai lu et j'accepte les mentions légales ci-dessus.</span>
+          </label>
+        </section>
+
         <!-- SUBMIT ACTIONS -->
         <div class="form-actions">
           <div class="recap-info" *ngIf="profile">
             <span>Candidat : <strong>{{ profile.firstName }} {{ profile.lastName }}</strong></span>
             <span>Document joint : <strong>{{ profile.documentName }}</strong></span>
             <span class="form-lock-hint">Après confirmation, vos choix seront définitifs.</span>
+            <span class="form-lock-hint" *ngIf="!acceptedLegalNotice">
+              Acceptez les mentions légales pour pouvoir confirmer.
+            </span>
           </div>
 
           <button
             type="submit"
             class="btn submit-btn"
-            [disabled]="submitting">
+            [disabled]="submitting || !acceptedLegalNotice">
             {{ submitting ? 'Confirmation en cours...' : 'Confirmer ces choix' }}
           </button>
         </div>

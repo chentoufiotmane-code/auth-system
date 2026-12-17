@@ -720,3 +720,41 @@
     width: 100%;
   }
 }
+
+/* LEGAL NOTICE */
+.legal-notice-content {
+  max-height: 210px;
+  overflow-y: auto;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+
+.legal-notice-content p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #475569;
+}
+
+.legal-notice-content p:last-child { margin-bottom: 0; }
+
+.legal-accept-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.legal-accept-row input {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  accent-color: #4f46e5;
+  cursor: pointer;
+}

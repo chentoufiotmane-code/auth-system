@@ -26,6 +26,7 @@ export class CandidatureComponent implements OnInit {
   cancelling = false;
   downloading = false;
   showConfirmDialog = false;
+  acceptedLegalNotice = false;
 
   profile: StudentProfile | null = null;
   profileIncomplete = false;
@@ -148,6 +149,12 @@ export class CandidatureComponent implements OnInit {
 
     if (!this.selected[0]) {
       this.errorMessage = `Le Choix 1 est obligatoire pour la ${this.label}.`;
+      return false;
+    }
+
+    if (!this.acceptedLegalNotice) {
+      this.errorMessage =
+        'Veuillez accepter les mentions légales avant de confirmer votre candidature.';
       return false;
     }
 
