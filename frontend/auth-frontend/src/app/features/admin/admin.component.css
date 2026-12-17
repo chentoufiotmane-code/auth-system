@@ -1,11 +1,11 @@
 .admin-page {
-  padding: 40px 20px 80px;
+  padding: 32px 28px 80px;
   background-color: #f8fafc;
   min-height: calc(100vh - 140px);
 }
 
 .admin-container {
-  max-width: 1100px;
+  max-width: 1520px;
   margin: 0 auto;
 }
 
@@ -639,9 +639,9 @@
 .candidatures-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
   color: #0f172a;
-  min-width: 1050px;
+  min-width: 1220px;
 }
 
 .candidatures-table thead th {
@@ -652,7 +652,7 @@
   text-transform: uppercase;
   letter-spacing: 0.4px;
   text-align: left;
-  padding: 11px 12px;
+  padding: 13px 14px;
   border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
   position: sticky;
@@ -660,7 +660,7 @@
 }
 
 .candidatures-table tbody td {
-  padding: 12px;
+  padding: 14px;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: top;
   line-height: 1.5;
