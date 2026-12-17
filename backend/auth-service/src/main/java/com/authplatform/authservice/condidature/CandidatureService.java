@@ -87,7 +87,14 @@ public class CandidatureService {
             );
         }
 
-        // 4. Validate the filiere selection (1 to 3 distinct filieres)
+        // 4. The legal notice must be accepted for new submissions
+        if (!request.legalNoticeAccepted()) {
+            throw new IllegalArgumentException(
+                    "Vous devez accepter les mentions légales pour confirmer votre candidature"
+            );
+        }
+
+        // 5. Validate the filiere selection (1 to 3 distinct filieres)
         List<Long> filiereIds = request.filiereIds();
 
         if (filiereIds == null || filiereIds.isEmpty()) {
@@ -110,7 +117,7 @@ public class CandidatureService {
             );
         }
 
-        // 5. Load and validate the filieres (they must belong to this instance)
+        // 6. Load and validate the filieres (they must belong to this instance)
         Map<Long, Filiere> filiereMap = new HashMap<>();
         filiereRepository.findAllById(uniqueFiliereIds)
                 .forEach(filiere -> filiereMap.put(filiere.getId(), filiere));
@@ -154,11 +161,14 @@ public class CandidatureService {
 
         candidature.addFormation(formation);
 
-        // 6. Confirming the choices: they become final and locked
+        // 7. Confirming the choices: they become final and locked
+        LocalDateTime now = LocalDateTime.now();
         candidature.setFinalized(true);
-        candidature.setConfirmedAt(LocalDateTime.now());
+        candidature.setConfirmedAt(now);
+        candidature.setLegalNoticeAccepted(true);
+        candidature.setLegalNoticeAcceptedAt(now);
 
-        // 7. Save the complete candidature
+        // 8. Save the complete candidature
         Candidature saved = candidatureRepository.save(candidature);
 
         return toResponse(saved);

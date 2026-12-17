@@ -190,7 +190,10 @@ export class CandidatureComponent implements OnInit {
     const filiereIds = this.selected
       .filter((id): id is number => id !== null && id !== undefined && id > 0);
 
-    const request: CandidatureRequest = { filiereIds };
+    const request: CandidatureRequest = {
+      filiereIds,
+      legalNoticeAccepted: this.acceptedLegalNotice
+    };
 
     this.submitting = true;
     this.errorMessage = '';

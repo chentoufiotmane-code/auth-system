@@ -114,9 +114,10 @@ Un professeur **n'a pas accès aux pages ni aux API étudiant** : `/dashboard`,
 
 ### 2.3 Étudiant
 
-L'écran candidature affiche les filières choisies par ordre de priorité. Les
-choix sont verrouillés après confirmation et l'étudiant peut télécharger son
-récépissé PDF.
+L'écran candidature affiche les filières choisies par ordre de priorité. Avant
+de confirmer, l'étudiant doit lire les mentions légales et cocher la case
+d'acceptation. Les choix sont verrouillés après confirmation et l'étudiant peut
+télécharger son récépissé PDF.
 
 ## 3. Traitement des candidatures
 
@@ -136,6 +137,12 @@ L'archive ZIP contient :
 Au démarrage, les anciennes colonnes de décision (`status`, `decided_at`,
 `decided_by_professor_id`, `rejection_reason`) sont supprimées de la base si
 elles existent encore. L'opération est idempotente.
+
+L'acceptation des mentions légales est enregistrée dans `candidatures` via
+`legal_notice_accepted` et `legal_notice_accepted_at` (horodatage serveur). Le
+backend refuse toute soumission où `legalNoticeAccepted` est `false`. Les
+candidatures créées avant l'ajout de la case sont marquées comme acceptées lors
+de la migration afin de rester valides.
 
 ## 4. API
 

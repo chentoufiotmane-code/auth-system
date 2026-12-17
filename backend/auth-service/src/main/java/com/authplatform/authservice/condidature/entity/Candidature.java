@@ -51,6 +51,15 @@ public class Candidature {
     @Column(name = "confirmed_at")
     private LocalDateTime confirmedAt;
 
+    /** Proof that the candidate accepted the legal notice when submitting. */
+    @Column(name = "legal_notice_accepted", nullable = false)
+    @ColumnDefault("false")
+    private boolean legalNoticeAccepted = false;
+
+    /** Server-side timestamp of the legal notice acceptance. */
+    @Column(name = "legal_notice_accepted_at")
+    private LocalDateTime legalNoticeAcceptedAt;
+
     @OneToMany(
             mappedBy = "candidature",
             cascade = CascadeType.ALL,
@@ -119,6 +128,22 @@ public class Candidature {
 
     public void setConfirmedAt(LocalDateTime confirmedAt) {
         this.confirmedAt = confirmedAt;
+    }
+
+    public boolean isLegalNoticeAccepted() {
+        return legalNoticeAccepted;
+    }
+
+    public void setLegalNoticeAccepted(boolean legalNoticeAccepted) {
+        this.legalNoticeAccepted = legalNoticeAccepted;
+    }
+
+    public LocalDateTime getLegalNoticeAcceptedAt() {
+        return legalNoticeAcceptedAt;
+    }
+
+    public void setLegalNoticeAcceptedAt(LocalDateTime legalNoticeAcceptedAt) {
+        this.legalNoticeAcceptedAt = legalNoticeAcceptedAt;
     }
 
     public List<FormationCandidature> getFormations() {

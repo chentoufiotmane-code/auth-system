@@ -107,7 +107,7 @@ class CandidatureServiceTest {
         when(candidatureRepository.save(any(Candidature.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        CandidatureRequest request = new CandidatureRequest(List.of(10L, 30L));
+        CandidatureRequest request = new CandidatureRequest(List.of(10L, 30L), true);
 
         CandidatureResponse response = candidatureService.submitCandidature(
                 "etudiant@test.com", request);
@@ -118,6 +118,29 @@ class CandidatureServiceTest {
         assertEquals(FormationType.INITIALE,
                 response.formations().get(0).formationType());
         assertEquals(2, response.formations().get(0).filieres().size());
+    }
+
+    @Test
+    @DisplayName("Should reject a candidature when the legal notice is not accepted")
+    void testSubmitCandidature_LegalNoticeNotAccepted() {
+        stubInstance(FormationType.INITIALE);
+
+        when(studentProfileRepository.findByEmail("etudiant@test.com"))
+                .thenReturn(Optional.of(completeProfile));
+        when(candidatureRepository.existsByStudentProfileIdAndAcademicYearAndFormationType(
+                1L, "2025-2026", FormationType.INITIALE))
+                .thenReturn(false);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> candidatureService.submitCandidature(
+                        "etudiant@test.com",
+                        new CandidatureRequest(List.of(10L), false)
+                )
+        );
+
+        assertTrue(exception.getMessage().contains("mentions légales"));
+        verify(candidatureRepository, never()).save(any(Candidature.class));
     }
 
     @Test
@@ -135,7 +158,7 @@ class CandidatureServiceTest {
         when(candidatureRepository.save(any(Candidature.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        CandidatureRequest request = new CandidatureRequest(List.of(20L));
+        CandidatureRequest request = new CandidatureRequest(List.of(20L), true);
 
         CandidatureResponse response = candidatureService.submitCandidature(
                 "etudiant@test.com", request);
@@ -157,7 +180,7 @@ class CandidatureServiceTest {
                 1L, "2025-2026", FormationType.INITIALE))
                 .thenReturn(false);
 
-        CandidatureRequest request = new CandidatureRequest(List.of(1L, 2L, 3L, 4L));
+        CandidatureRequest request = new CandidatureRequest(List.of(1L, 2L, 3L, 4L), true);
 
         IllegalArgumentException ex = assertThrows(
                 IllegalArgumentException.class,
@@ -175,7 +198,7 @@ class CandidatureServiceTest {
         when(studentProfileRepository.findByEmail("etudiant@test.com"))
                 .thenReturn(Optional.of(completeProfile));
 
-        CandidatureRequest request = new CandidatureRequest(List.of(10L));
+        CandidatureRequest request = new CandidatureRequest(List.of(10L), true);
 
         IllegalStateException ex = assertThrows(
                 IllegalStateException.class,
@@ -197,7 +220,7 @@ class CandidatureServiceTest {
         when(filiereRepository.findAllById(any()))
                 .thenReturn(List.of(filiereAmenage));
 
-        CandidatureRequest request = new CandidatureRequest(List.of(20L));
+        CandidatureRequest request = new CandidatureRequest(List.of(20L), true);
 
         IllegalArgumentException ex = assertThrows(
                 IllegalArgumentException.class,
@@ -217,7 +240,7 @@ class CandidatureServiceTest {
                 1L, "2025-2026", FormationType.INITIALE))
                 .thenReturn(true);
 
-        CandidatureRequest request = new CandidatureRequest(List.of(10L));
+        CandidatureRequest request = new CandidatureRequest(List.of(10L), true);
 
         IllegalStateException ex = assertThrows(
                 IllegalStateException.class,
@@ -241,7 +264,7 @@ class CandidatureServiceTest {
         when(candidatureRepository.save(any(Candidature.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        CandidatureRequest request = new CandidatureRequest(List.of(10L));
+        CandidatureRequest request = new CandidatureRequest(List.of(10L), true);
 
         CandidatureResponse response = candidatureService.submitCandidature(
                 "etudiant@test.com", request);

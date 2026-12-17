@@ -13,6 +13,7 @@ export interface Filiere {
  */
 export interface CandidatureRequest {
   filiereIds: number[];
+  legalNoticeAccepted: boolean;
 }
 
 export interface CandidatureChoixResponse {

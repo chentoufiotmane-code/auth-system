@@ -7,7 +7,9 @@ import java.util.List;
 public record CandidatureRequest(
 
         @NotEmpty(message = "Sélectionnez au moins une filière")
-        List<Long> filiereIds
+        List<Long> filiereIds,
+
+        boolean legalNoticeAccepted
 
 ) {
 }
