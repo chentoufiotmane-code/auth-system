@@ -72,7 +72,7 @@ import { InstanceConfigService } from './services/instance-config.service';
     </main>
 
     <footer>
-      Angular · Keycloak · Spring Boot
+      Ecole Supérieure de Technologie Fès- © Copyright 2027 tous droits sont réservés
     </footer>
   `,
   styles: [`
