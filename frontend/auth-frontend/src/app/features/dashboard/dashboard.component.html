@@ -4,18 +4,6 @@
   <p>Bienvenue {{ auth.username() }}, suivez l'état de votre profil et de votre candidature en {{ label }}.</p>
 
   <div class="grid">
-    <!-- AUTHENTICATION CARD -->
-    <article class="card">
-      <div class="card-top">
-        <span class="status-pill success">Connecté</span>
-      </div>
-      <h2>Session Keycloak</h2>
-      <p>Votre compte est authentifié de manière sécurisée.</p>
-      <div class="card-footer">
-        <span class="user-sub">{{ auth.email() || auth.username() }}</span>
-      </div>
-    </article>
-
     <!-- PROFILE STATUS CARD -->
     <article class="card">
       <div class="card-top">
