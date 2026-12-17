@@ -86,7 +86,7 @@
       <p>Aucun dossier ne correspond aux critères de recherche actuels.</p>
     </div>
 
-    <!-- CANDIDATURES LIST -->
+    <!-- CANDIDATURES TABLE -->
     <div *ngIf="!loading && filteredCandidatures.length > 0" class="candidatures-list">
 
       <div class="pagination-bar">
@@ -106,85 +106,91 @@
         </div>
       </div>
 
-      <div *ngFor="let candidature of paginatedCandidatures" class="candidature-admin-card">
+      <div class="table-wrapper">
+        <table class="candidatures-table">
+          <thead>
+            <tr>
+              <th>N°</th>
+              <th>Candidat</th>
+              <th>Contact</th>
+              <th>Formation</th>
+              <th>Vœux (ordre de priorité)</th>
+              <th>Diplôme / Moyennes</th>
+              <th>Année</th>
+              <th>Déposé le</th>
+              <th>Dossier PDF</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let candidature of paginatedCandidatures; let i = index">
+              <td class="cell-index">{{ (safePage - 1) * pageSize + i + 1 }}</td>
 
-        <!-- CARD TOP: STUDENT PROFILE HEADER -->
-        <div class="candidate-header">
-          <div class="candidate-identity">
-            <h3>{{ candidature.firstName }} {{ candidature.lastName }}</h3>
-            <span class="candidate-email">{{ candidature.email }}</span>
-            <span *ngIf="candidature.phone" class="candidate-phone">Tél. {{ candidature.phone }}</span>
-            <span *ngIf="candidature.cinOrPassport" class="candidate-phone">CIN / Passeport : {{ candidature.cinOrPassport }}</span>
-          </div>
-
-          <div class="candidate-meta">
-            <span class="year-pill">{{ candidature.academicYear }}</span>
-            <span class="date-hint">Déposé le {{ candidature.createdAt | date:'dd/MM/yyyy à HH:mm' }}</span>
-          </div>
-        </div>
-
-        <!-- ACADEMIC PROFILE DETAILS -->
-        <div class="academic-summary">
-          <div class="academic-item">
-            <span class="meta-label">Diplôme :</span>
-            <strong>{{ candidature.diplomaType }} <span *ngIf="candidature.diplomaName">({{ candidature.diplomaName }})</span></strong>
-          </div>
-          <div class="academic-item" *ngIf="candidature.institution">
-            <span class="meta-label">Établissement :</span>
-            <strong>{{ candidature.institution }}</strong>
-          </div>
-          <div class="academic-item" *ngIf="candidature.graduationYear">
-            <span class="meta-label">Année d'obtention :</span>
-            <strong>{{ candidature.graduationYear }}</strong>
-          </div>
-          <div class="academic-item" *ngIf="candidature.firstYearGrade !== null">
-            <span class="meta-label">Moyenne 1ère année :</span>
-            <strong class="grade-badge">{{ candidature.firstYearGrade }} / 20</strong>
-          </div>
-          <div class="academic-item" *ngIf="candidature.secondYearGrade !== null">
-            <span class="meta-label">Moyenne 2ème année :</span>
-            <strong class="grade-badge">{{ candidature.secondYearGrade }} / 20</strong>
-          </div>
-          <div class="academic-item">
-            <span class="meta-label">Dossier PDF :</span>
-            <button
-              *ngIf="candidature.hasDocument"
-              type="button"
-              class="btn-dossier"
-              (click)="openDocument(candidature.studentProfileId, candidature.firstName + ' ' + candidature.lastName)">
-              Consulter le PDF
-            </button>
-            <span *ngIf="!candidature.hasDocument" class="no-doc">Aucun document joint</span>
-          </div>
-        </div>
-
-        <!-- FORMATIONS AND CHOICES -->
-        <div class="formations-admin-section">
-          <h4>Vœux de formation :</h4>
-
-          <div class="formations-grid">
-            <div *ngFor="let formation of candidature.formations" class="formation-admin-box">
-
-              <div class="formation-box-header">
-                <span class="formation-pill" [class.amenage]="formation.formationType === 'TEMPS_AMENAGE'">
-                  {{ getFormationLabel(formation.formationType) }}
-                </span>
-              </div>
-
-              <!-- ORDERED CHOICES -->
-              <div class="filiere-choices-list">
-                <div *ngFor="let choix of formation.choix" class="filiere-choice-item">
-                  <div class="filiere-choice-row">
-                    <span class="choice-tag">Choix {{ choix.ordre }}</span>
-                    <span class="filiere-name">{{ choix.filiereName }}</span>
-                  </div>
+              <td>
+                <div class="cell-name">{{ candidature.firstName }} {{ candidature.lastName }}</div>
+                <div class="cell-sub" *ngIf="candidature.cinOrPassport">
+                  CIN / Passeport : {{ candidature.cinOrPassport }}
                 </div>
-              </div>
+              </td>
 
-            </div>
-          </div>
-        </div>
+              <td>
+                <div>{{ candidature.email }}</div>
+                <div class="cell-sub" *ngIf="candidature.phone">Tél. {{ candidature.phone }}</div>
+              </td>
 
+              <td>
+                <span
+                  *ngFor="let formation of candidature.formations"
+                  class="formation-pill table-pill"
+                  [class.amenage]="formation.formationType === 'TEMPS_AMENAGE'">
+                  {{ formation.formationType === 'INITIALE' ? 'Initiale' : 'Aménagé' }}
+                </span>
+              </td>
+
+              <td>
+                <ng-container *ngFor="let formation of candidature.formations">
+                  <div class="table-group-label">
+                    {{ getFormationLabel(formation.formationType) }}
+                  </div>
+                  <div *ngFor="let choix of formation.choix" class="table-choice">
+                    <span class="choice-tag">{{ choix.ordre }}</span>
+                    <span>{{ choix.filiereName }}</span>
+                  </div>
+                </ng-container>
+              </td>
+
+              <td>
+                <div>
+                  {{ candidature.diplomaType }}
+                  <span *ngIf="candidature.diplomaName" class="cell-sub-inline">({{ candidature.diplomaName }})</span>
+                </div>
+                <div class="cell-sub" *ngIf="candidature.institution">{{ candidature.institution }}</div>
+                <div class="cell-sub" *ngIf="candidature.graduationYear">Obtenu en {{ candidature.graduationYear }}</div>
+                <div class="cell-grades">
+                  <span *ngIf="candidature.firstYearGrade !== null">1ère année : {{ candidature.firstYearGrade }}/20</span>
+                  <span *ngIf="candidature.secondYearGrade !== null">2ème année : {{ candidature.secondYearGrade }}/20</span>
+                </div>
+              </td>
+
+              <td><span class="year-pill">{{ candidature.academicYear }}</span></td>
+
+              <td class="cell-date">
+                <div>{{ candidature.createdAt | date:'dd/MM/yyyy' }}</div>
+                <div class="cell-sub">{{ candidature.createdAt | date:'HH:mm' }}</div>
+              </td>
+
+              <td>
+                <button
+                  *ngIf="candidature.hasDocument"
+                  type="button"
+                  class="btn-dossier"
+                  (click)="openDocument(candidature.studentProfileId, candidature.firstName + ' ' + candidature.lastName)">
+                  Consulter
+                </button>
+                <span *ngIf="!candidature.hasDocument" class="no-doc">Aucun</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
     </div>

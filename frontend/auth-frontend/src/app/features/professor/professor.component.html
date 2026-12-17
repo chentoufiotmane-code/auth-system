@@ -116,104 +116,103 @@
           </div>
         </div>
 
-        @for (candidature of paginatedCandidatures; track candidature.id) {
-          <div class="candidature-card">
+        <div class="table-wrapper">
+          <table class="candidatures-table">
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th>Candidat</th>
+                <th>Contact</th>
+                <th>Vœux dans vos filières</th>
+                <th>Diplôme / Moyennes</th>
+                <th>Année</th>
+                <th>Déposé le</th>
+                <th>Dossier PDF</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (candidature of paginatedCandidatures; track candidature.id; let i = $index) {
+                <tr>
+                  <td class="cell-index">{{ (safePage - 1) * pageSize + i + 1 }}</td>
 
-            <div class="candidate-header">
-              <div class="candidate-identity">
-                <h3>{{ candidature.firstName }} {{ candidature.lastName }}</h3>
-                <span class="candidate-email">{{ candidature.email }}</span>
-                @if (candidature.phone) {
-                  <span class="candidate-phone">Tél. {{ candidature.phone }}</span>
-                }
-                @if (candidature.cinOrPassport) {
-                  <span class="candidate-phone">CIN / Passeport : {{ candidature.cinOrPassport }}</span>
-                }
-              </div>
+                  <td>
+                    <div class="cell-name">{{ candidature.firstName }} {{ candidature.lastName }}</div>
+                    @if (candidature.cinOrPassport) {
+                      <div class="cell-sub">CIN / Passeport : {{ candidature.cinOrPassport }}</div>
+                    }
+                  </td>
 
-              <div class="candidate-meta">
-                <span class="year-pill">{{ candidature.academicYear }}</span>
-                <span class="date-hint">
-                  Déposé le {{ candidature.createdAt | date:'dd/MM/yyyy à HH:mm' }}
-                </span>
-              </div>
-            </div>
+                  <td>
+                    <div>{{ candidature.email }}</div>
+                    @if (candidature.phone) {
+                      <div class="cell-sub">Tél. {{ candidature.phone }}</div>
+                    }
+                  </td>
 
-            <div class="academic-summary">
-              <div class="academic-item">
-                <span class="meta-label">Diplôme :</span>
-                <strong>
-                  {{ candidature.diplomaType }}
-                  @if (candidature.diplomaName) {
-                    <span>({{ candidature.diplomaName }})</span>
-                  }
-                </strong>
-              </div>
-              @if (candidature.institution) {
-                <div class="academic-item">
-                  <span class="meta-label">Établissement :</span>
-                  <strong>{{ candidature.institution }}</strong>
-                </div>
-              }
-              @if (candidature.graduationYear) {
-                <div class="academic-item">
-                  <span class="meta-label">Année d'obtention :</span>
-                  <strong>{{ candidature.graduationYear }}</strong>
-                </div>
-              }
-              @if (candidature.firstYearGrade !== null) {
-                <div class="academic-item">
-                  <span class="meta-label">Moyenne 1ère année :</span>
-                  <strong class="grade-badge">{{ candidature.firstYearGrade }} / 20</strong>
-                </div>
-              }
-              @if (candidature.secondYearGrade !== null) {
-                <div class="academic-item">
-                  <span class="meta-label">Moyenne 2ème année :</span>
-                  <strong class="grade-badge">{{ candidature.secondYearGrade }} / 20</strong>
-                </div>
-              }
-              <div class="academic-item">
-                <span class="meta-label">Dossier PDF :</span>
-                @if (candidature.hasDocument) {
-                  <button
-                    type="button"
-                    class="btn-dossier"
-                    (click)="openDocument(candidature.studentProfileId, candidature.firstName + ' ' + candidature.lastName)">
-                    Consulter le PDF
-                  </button>
-                } @else {
-                  <span class="no-doc">Aucun document joint</span>
-                }
-              </div>
-            </div>
-
-            @for (formation of candidature.formations; track formation.id) {
-              <div class="formation-box">
-                <div class="formation-box-header">
-                  <span class="formation-pill" [class.amenage]="formation.formationType === 'TEMPS_AMENAGE'">
-                    {{ getFormationLabel(formation.formationType) }}
-                  </span>
-                </div>
-
-                <div class="choices-list">
-                  @for (choix of formation.choix; track choix.id) {
-                    <div class="choice-card" [class.owned]="isMine(choix)">
-                      <div class="choice-main">
-                        <span class="choice-tag">Choix {{ choix.ordre }}</span>
-                        <span class="filiere-name">{{ choix.filiereName }}</span>
-                        @if (!isMine(choix)) {
-                          <span class="read-only-tag">Hors de votre périmètre</span>
-                        }
+                  <td>
+                    @for (formation of candidature.formations; track formation.id) {
+                      <div class="table-group-label">
+                        {{ getFormationLabel(formation.formationType) }}
                       </div>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
+                      @for (choix of formation.choix; track choix.id) {
+                        <div class="table-choice" [class.choice-owned]="isMine(choix)">
+                          <span class="choice-tag">{{ choix.ordre }}</span>
+                          <span>{{ choix.filiereName }}</span>
+                          @if (!isMine(choix)) {
+                            <span class="read-only-tag">Hors périmètre</span>
+                          }
+                        </div>
+                      }
+                    }
+                  </td>
 
-          </div>
-        }
+                  <td>
+                    <div>
+                      {{ candidature.diplomaType }}
+                      @if (candidature.diplomaName) {
+                        <span class="cell-sub-inline">({{ candidature.diplomaName }})</span>
+                      }
+                    </div>
+                    @if (candidature.institution) {
+                      <div class="cell-sub">{{ candidature.institution }}</div>
+                    }
+                    @if (candidature.graduationYear) {
+                      <div class="cell-sub">Obtenu en {{ candidature.graduationYear }}</div>
+                    }
+                    <div class="cell-grades">
+                      @if (candidature.firstYearGrade !== null) {
+                        <span>1ère année : {{ candidature.firstYearGrade }}/20</span>
+                      }
+                      @if (candidature.secondYearGrade !== null) {
+                        <span>2ème année : {{ candidature.secondYearGrade }}/20</span>
+                      }
+                    </div>
+                  </td>
+
+                  <td><span class="year-pill">{{ candidature.academicYear }}</span></td>
+
+                  <td class="cell-date">
+                    <div>{{ candidature.createdAt | date:'dd/MM/yyyy' }}</div>
+                    <div class="cell-sub">{{ candidature.createdAt | date:'HH:mm' }}</div>
+                  </td>
+
+                  <td>
+                    @if (candidature.hasDocument) {
+                      <button
+                        type="button"
+                        class="btn-dossier"
+                        (click)="openDocument(candidature.studentProfileId, candidature.firstName + ' ' + candidature.lastName)">
+                        Consulter
+                      </button>
+                    } @else {
+                      <span class="no-doc">Aucun</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
     }
 
